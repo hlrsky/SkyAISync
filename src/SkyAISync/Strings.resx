@@ -21,7 +21,7 @@
   <data name="Bucket" xml:space="preserve"><value>Bucket 名称</value></data>
   <data name="Prefix" xml:space="preserve"><value>对象前缀（可选）</value></data>
   <data name="PrefixLabel" xml:space="preserve"><value>对象前缀</value></data>
-  <data name="EndpointHint" xml:space="preserve"><value>填写以 https:// 开头的地址。只在本机保存位置，请勿填写密码、密钥或签名链接。</value></data>
+  <data name="EndpointHint" xml:space="preserve"><value>地址须以 https:// 开头。请勿在地址中填写密码、密钥或签名参数。</value></data>
   <data name="Save" xml:space="preserve"><value>保存并继续</value></data>
   <data name="Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="Settings" xml:space="preserve"><value>设置</value></data>
@@ -155,8 +155,16 @@
   <data name="GravityReview" xml:space="preserve"><value>暂时无法预览二进制正文。请先在来源电脑的 Antigravity 中核对该会话。</value></data>
   <data name="LocalPreview" xml:space="preserve"><value>仅在本机预览，未上传。</value></data>
   <data name="ReadBackFailed" xml:space="preserve"><value>存储未返回一致的密文，上传尚未确认，请不要关机。</value></data>
-  <data name="CliLogin" xml:space="preserve"><value>使用本机阿里云 CLI 的 OAuth 登录</value></data>
-  <data name="CliHint" xml:space="preserve"><value>使用当前 OAuth 配置自动续期。未勾选时使用 OSS 环境变量。</value></data>
+  <data name="AuthMethod" xml:space="preserve"><value>OSS 授权方式</value></data>
+  <data name="EnvironmentAuth" xml:space="preserve"><value>环境变量</value></data>
+  <data name="EnvironmentHint" xml:space="preserve"><value>从当前进程读取 OSS_ACCESS_KEY_ID、OSS_ACCESS_KEY_SECRET 和可选的 OSS_SESSION_TOKEN。</value></data>
+  <data name="CliHint" xml:space="preserve"><value>使用本机阿里云 CLI 当前的 OAuth 账号。请先核对账号和目标桶。</value></data>
+  <data name="AccessHint" xml:space="preserve"><value>使用仅可读写同步目录的 RAM 凭据。凭据由当前 Windows 用户加密保存在本机。</value></data>
+  <data name="KeepAccessHint" xml:space="preserve"><value>已在本机加密保存。位置不变时可全部留空。更换凭据或存储位置时，请重新填写完整信息。</value></data>
+  <data name="StsToken" xml:space="preserve"><value>STS 安全令牌（仅临时凭据需要）</value></data>
+  <data name="AccessRequired" xml:space="preserve"><value>请同时填写 AccessKey ID 和 AccessKey Secret。</value></data>
+  <data name="AccessInvalid" xml:space="preserve"><value>无法使用已保存的 OSS 凭据，请在设置中重新填写。</value></data>
+  <data name="SyncDestination" xml:space="preserve"><value>同步目录  {0}</value></data>
   <data name="CliError" xml:space="preserve"><value>无法取得临时凭据。请核对本机阿里云 CLI 和当前 OAuth 登录状态。</value></data>
   <data name="AutoSync" xml:space="preserve"><value>自动同步</value></data>
   <data name="SyncOn" xml:space="preserve"><value>自动同步已开启</value></data>

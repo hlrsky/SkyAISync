@@ -21,7 +21,7 @@
   <data name="Bucket" xml:space="preserve"><value>Bucket name</value></data>
   <data name="Prefix" xml:space="preserve"><value>Object prefix (optional)</value></data>
   <data name="PrefixLabel" xml:space="preserve"><value>Object prefix</value></data>
-  <data name="EndpointHint" xml:space="preserve"><value>Enter an https:// URL. The location stays on this PC. Omit passwords, keys and signed links.</value></data>
+  <data name="EndpointHint" xml:space="preserve"><value>Use an https:// URL without passwords, access keys or signed parameters.</value></data>
   <data name="Save" xml:space="preserve"><value>Save and continue</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
@@ -155,8 +155,16 @@
   <data name="GravityReview" xml:space="preserve"><value>Binary history cannot be previewed. Check this chat in Antigravity on the sending PC before proceeding.</value></data>
   <data name="LocalPreview" xml:space="preserve"><value>Local preview only. Nothing uploaded.</value></data>
   <data name="ReadBackFailed" xml:space="preserve"><value>Storage did not return the same ciphertext. Upload unconfirmed. Keep this PC on.</value></data>
-  <data name="CliLogin" xml:space="preserve"><value>Use the local Alibaba Cloud CLI OAuth login</value></data>
-  <data name="CliHint" xml:space="preserve"><value>Refresh the current OAuth profile automatically. Leave unchecked to use OSS environment variables.</value></data>
+  <data name="AuthMethod" xml:space="preserve"><value>OSS credentials</value></data>
+  <data name="EnvironmentAuth" xml:space="preserve"><value>Environment</value></data>
+  <data name="EnvironmentHint" xml:space="preserve"><value>Reads OSS_ACCESS_KEY_ID, OSS_ACCESS_KEY_SECRET and optional OSS_SESSION_TOKEN from the current process.</value></data>
+  <data name="CliHint" xml:space="preserve"><value>Uses the active Alibaba Cloud CLI OAuth profile. Verify the account and bucket first.</value></data>
+  <data name="AccessHint" xml:space="preserve"><value>Use RAM credentials limited to the sync folder. Windows encrypts them locally for this user.</value></data>
+  <data name="KeepAccessHint" xml:space="preserve"><value>Saved locally with encryption. Leave all fields blank to keep these credentials at this location. Re-enter the full set to change credentials or location.</value></data>
+  <data name="StsToken" xml:space="preserve"><value>STS token (temporary credentials only)</value></data>
+  <data name="AccessRequired" xml:space="preserve"><value>Enter both the AccessKey ID and AccessKey Secret.</value></data>
+  <data name="AccessInvalid" xml:space="preserve"><value>Cannot use the saved OSS credentials. Enter them again in Settings.</value></data>
+  <data name="SyncDestination" xml:space="preserve"><value>Sync folder  {0}</value></data>
   <data name="CliError" xml:space="preserve"><value>Could not obtain temporary credentials. Check your Alibaba Cloud CLI installation and current OAuth login.</value></data>
   <data name="AutoSync" xml:space="preserve"><value>Automatic sync</value></data>
   <data name="SyncOn" xml:space="preserve"><value>Automatic sync is on</value></data>

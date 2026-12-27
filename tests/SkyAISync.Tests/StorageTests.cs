@@ -7,6 +7,62 @@ public sealed class StorageTests : IDisposable
 {
     private readonly DirectoryInfo temp = Directory.CreateTempSubdirectory("SkyStorage-");
     private string FilePath => Path.Combine(temp.FullName, "storage.json");
+    private static readonly StorageSettings Oss = new(StorageKind.Oss, "https://oss-cn-example.aliyuncs.com", "sample-bucket");
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("temporary-example-token")]
+    public void ManualAccess_RoundTripUsesOnlyEncryptedLocalCredentials(string token)
+    {
+        // 仅使用虚构值，在隔离目录验证密文落盘、重启和临时令牌的传递。
+        var store = new SettingsStore(FilePath);
+        const string id = "sample-access-id", secret = "sample-access-secret";
+        store.Save((Oss with { UseAliyunCli = true }).WithOssAccess(id, secret, token));
+        string text = File.ReadAllText(FilePath);
+        foreach (var value in new[] { id, secret, token }.Where(v => v.Length != 0))
+            Assert.IsFalse(text.Contains(value));
+        var loaded = store.Load();
+        Assert.IsNotNull(loaded);
+        Assert.IsFalse(loaded.UseAliyunCli);
+        var access = OssAccess.Open(loaded).GetCredentials();
+        Assert.AreEqual(id, access.AccessKeyId);
+        Assert.AreEqual(secret, access.AccessKeySecret);
+        Assert.AreEqual(token, access.SecurityToken ?? "");
+    }
+
+    [TestMethod]
+    public void ManualAccess_BindsToLocationAndRejectsDamagedData()
+    {
+        // 密文不能跨位置复用，损坏时也不能回退到其他身份。
+        var saved = Oss.WithOssAccess("sample", "secret", "");
+        foreach (var changed in new[] { saved with { Bucket = "other" }, saved with { Prefix = "other" },
+            saved with { Endpoint = "https://oss-cn-other.aliyuncs.com" } })
+        {
+            Assert.Throws<InvalidDataException>(() => OssAccess.Open(changed));
+            Assert.Throws<ArgumentException>(() => changed.WithOssAccess("", "", "", saved));
+        }
+        Assert.IsNotNull((saved with { UseAliyunCli = true }).Validate());
+        Assert.IsNotNull((saved with { Kind = StorageKind.Https, Bucket = "" }).Validate());
+        Assert.Throws<ArgumentException>(() => (Oss with { Kind = StorageKind.Https }).WithOssAccess("a", "b", ""));
+        saved.ProtectedOssAccess![0] ^= 1;
+        Assert.Throws<InvalidDataException>(() => OssAccess.Open(saved));
+    }
+
+    [TestMethod]
+    public void ManualAccess_PreservesOrReplacesTheWholeSet()
+    {
+        var original = Oss.WithOssAccess("first", "original", "temporary");
+        var keep = Oss.WithOssAccess("", "", "", original);
+        Assert.AreEqual("temporary", OssAccess.Open(keep).GetCredentials().SecurityToken);
+        Assert.Throws<ArgumentException>(() => Oss.WithOssAccess("", "", ""));
+        Assert.Throws<ArgumentException>(() => Oss.WithOssAccess("second", "", "", original));
+        Assert.Throws<ArgumentException>(() => Oss.WithOssAccess(" ", "new-secret", "", original));
+        Assert.Throws<ArgumentException>(() => Oss.WithOssAccess("", "", "token", original));
+        var replacement = Oss.WithOssAccess("second", "changed", "", original);
+        var access = OssAccess.Open(replacement).GetCredentials();
+        Assert.AreEqual("second", access.AccessKeyId);
+        Assert.IsTrue(string.IsNullOrEmpty(access.SecurityToken));
+    }
 
     [TestMethod]
     public void Load_MissingOrDamagedSettings_NeverInventsAnEndpoint()

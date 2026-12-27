@@ -71,7 +71,7 @@ internal sealed record Packet(string Code, byte[] Bytes)
 
 internal sealed class Transfer(StorageSettings settings, HttpClient? http = null)
 {
-    // 同一轮的对象读写复用临时凭据，下一轮重新核对身份及有效期。
+    // 只复用该存储配置的凭据，保存设置时会重建传输实例。
     private OSS.Credentials.StaticCredentialsProvider? credentials;
     private DateTimeOffset refreshAt;
     private static readonly HttpClient Relay = new(new HttpClientHandler { AllowAutoRedirect = false });
@@ -136,7 +136,9 @@ internal sealed class Transfer(StorageSettings settings, HttpClient? http = null
         config.Region = StorageSettings.OssRegion(endpoint) ?? throw new InvalidDataException(UiText.Get("OssRegion"));
         config.Endpoint = endpoint.GetLeftPart(UriPartial.Authority);
         // 只使用用户在本机选择的身份来源，续期失败时禁止悄悄改用其他账号。
-        if (settings.UseAliyunCli)
+        if (settings.ProtectedOssAccess is not null)
+            config.CredentialsProvider = credentials ??= OssAccess.Open(settings);
+        else if (settings.UseAliyunCli)
         {
             if (credentials is null || DateTimeOffset.UtcNow >= refreshAt)
             {

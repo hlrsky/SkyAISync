@@ -14,6 +14,9 @@ public partial class PairWindow : Window
     {
         InitializeComponent();
         this.settings = settings;
+        string root = settings.Kind == StorageKind.Oss
+            ? $"oss://{settings.Bucket}/{settings.Prefix}".TrimEnd('/') : settings.Endpoint.TrimEnd('/');
+        Destination.Text = UiText.Get("SyncDestination", root + "/skyaisync/v1/");
         if (settings.Pair is not { } pair)
         {
             SavePair.Visibility = Visibility.Collapsed;

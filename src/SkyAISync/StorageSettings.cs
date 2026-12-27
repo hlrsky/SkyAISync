@@ -8,15 +8,19 @@ namespace SkyAISync;
 
 internal enum StorageKind { Https, Oss }
 
-// 地址和项目映射仅保存在本机。凭据、密钥和同步内容不属于此配置。
+// 位置、项目映射和受保护的凭据仅供本机使用，不进入会话包和设备索引。
 internal sealed record StorageSettings(StorageKind Kind, string Endpoint, string Bucket = "", string Prefix = "")
 {
     public ProjectBinding[] Projects { get; init; } = [];
     // 旧配置默认未配对，保存存储地址本身不授权读取和同步历史会话。
     public SyncPair? Pair { get; init; }
     public Guid[] Excluded { get; init; } = [];
-    // 授权来源仅在本机选择；程序不会把 CLI 配置或凭据写入此文件。
+    // 兼容旧版配置。未启用 CLI 且没有手填密文时，沿用环境变量。
     public bool UseAliyunCli { get; init; }
+    public byte[]? ProtectedOssAccess { get; init; }
+
+    public bool SameLocation(StorageSettings? other) => other is not null && Kind == other.Kind &&
+        Endpoint == other.Endpoint && Bucket == other.Bucket && Prefix == other.Prefix;
     [System.Text.Json.Serialization.JsonIgnore]
     public string Label => Kind == StorageKind.Oss ? UiText.Get("OssName") : UiText.Get("HttpsName");
 
@@ -44,8 +48,11 @@ internal sealed record StorageSettings(StorageKind Kind, string Endpoint, string
             return UiText.Get("InvalidEndpoint");
 
         if (Kind == StorageKind.Https)
-            return Bucket == "" && Prefix == "" && !UseAliyunCli ? null : UiText.Get("OnlyRoot");
+            return Bucket == "" && Prefix == "" && !UseAliyunCli && ProtectedOssAccess is null
+                ? null : UiText.Get("OnlyRoot");
 
+        if (ProtectedOssAccess is not null && (UseAliyunCli || ProtectedOssAccess.Length == 0))
+            return UiText.Get("AccessInvalid");
         if (uri.AbsolutePath != "/")
             return UiText.Get("OnlyEndpoint");
         if (requireRegion && OssRegion(uri) is null)

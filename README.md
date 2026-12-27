@@ -4,7 +4,7 @@
 
 SkyAISync 是一款独立的 Windows x64 应用，可在两台电脑之间同步 T3 Code、Codex、Antigravity 和 DeepSeek Harness 的 AI 会话。**无需插件，必须自备存储。** 只同步会话，项目文件和未提交的改动仍由你自己管理。
 
-[下载安装包 v0.4.1](https://github.com/hlrsky/SkyAISync/releases/download/v0.4.1/SkyAISync-0.4.1-win-x64-Setup.exe) · [版本记录与 SHA-256 校验文件](https://github.com/hlrsky/SkyAISync/releases)
+[下载安装包 v0.4.2](https://github.com/hlrsky/SkyAISync/releases/download/v0.4.2/SkyAISync-0.4.2-win-x64-Setup.exe) · [版本记录与 SHA-256 校验文件](https://github.com/hlrsky/SkyAISync/releases)
 
 无需登录 GitHub。安装包包含 .NET 11 运行时，安装到当前 Windows 用户，暂未签名。升级前右键托盘图标选择 **退出 SkyAISync**。升级和卸载均保留本机设置及备份。
 
@@ -29,8 +29,11 @@ SkyAISync 是一款独立的 Windows x64 应用，可在两台电脑之间同步
 ## 存储和安全
 
 - **自建 HTTPS** 需要在 API 根地址下支持对 `skyaisync/v1/<密钥摘要>.sky` 的 PUT 和 GET，原样保存和返回二进制内容。授权可通过进程环境变量 `SKYAISYNC_RELAY_TOKEN` 提供 Bearer 令牌。请限制读写权限。自动同步还要求缺失对象返回 HTTP 404，首次建索引支持 `If-None-Match: *`。
-- **阿里云 OSS** 需要地域 HTTPS Endpoint、私有 Bucket 和可选前缀。为进程提供 `OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET`，使用临时凭据时另提供 `OSS_SESSION_TOKEN`。仅授权专用前缀的读写。请勿将密钥填入网址。
-- **可选的 OAuth 授权**。把[阿里云 CLI](https://help.aliyun.com/zh/cli/install-update-alibaba-cloud-cli) 的 `aliyun.exe` 放在 `%LOCALAPPDATA%\SkyAISync\Tools`，使用该工具[登录 OAuth](https://help.aliyun.com/zh/cli/oauth-credentials) 并选中对应配置。在 OSS 设置勾选“使用本机阿里云 CLI 的 OAuth 登录”。程序通过 CLI 获取短期凭据，续期失败时请重新登录。CLI 和账号配置均不随安装包分发。
+- **阿里云 OSS** 需要你自己的地域 HTTPS Endpoint 和私有 Bucket。对象前缀留空时，程序使用桶内的 `skyaisync/v1/`。填写 `team` 则使用 `team/skyaisync/v1/`。配对前在两台电脑上核对完整目录。更换位置需要重新配对，旧桶里的数据和权限不会随之删除。只给同步目录授予必要的读写权限。
+- **OSS 授权方式** 由每台电脑独立选择。程序不会在授权失败时切换到其他账号。安装包不含账号、桶名、密钥或 CLI。
+  - **AccessKey**。新用户可直接填写 RAM 用户的 AccessKey ID 和 AccessKey Secret，无需安装 CLI。临时凭据还需要 STS 安全令牌，过期后请手动更新。凭据由 Windows DPAPI 按当前用户和存储位置加密后保存。再次打开设置时不会回显。原位置三栏全部留空可保留凭据，更新时须填写完整一套。
+  - **环境变量**。向应用进程提供 `OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET` 和可选的 `OSS_SESSION_TOKEN`。修改后请从托盘退出并重新启动应用。
+  - **CLI OAuth**。可选。将[阿里云 CLI](https://help.aliyun.com/zh/cli/install-update-alibaba-cloud-cli) 的 `aliyun.exe` 放在 `%LOCALAPPDATA%\SkyAISync\Tools`，通过[OAuth 登录](https://help.aliyun.com/zh/cli/oauth-credentials)并选中正确的配置。应用使用该 CLI 的当前账号。
 - 每次上传一个完整加密包，最大 64 MiB。接收时只追加缺少的记录。自动模式断网后会重试，手动传输需自行重试。未成功上传就关机，另一台只能取得此前已上传的内容。分歧时保留本机记录及远端包，请保管对应传输码。请自行清理远端包、旧版本和剪贴板。
 - 文本会话可能含敏感信息。Antigravity 的二进制步骤还可能包含工具结果、代码片段和路径，无法预览正文，请先在来源客户端核对。只导入自己创建的可信包。
 - 配置保存在 `%LOCALAPPDATA%\SkyAISync\storage.json`。同目录的 `Backups` 会保存受影响文件的本地明文备份，可能包含其他会话的索引或正文，**不上传备份**。当前续聊窗口可撤销最后一次成功导入，要求客户端退出且相关文件未改变。确认无需回滚后自行清理备份。

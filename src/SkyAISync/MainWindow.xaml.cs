@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -108,7 +109,11 @@ public partial class MainWindow : Window
         Endpoint.Text = settings?.Endpoint ?? "";
         Bucket.Text = settings?.Bucket ?? "";
         Prefix.Text = settings?.Prefix ?? "";
-        UseCli.IsChecked = settings?.UseAliyunCli == true;
+        // 首次设置允许直接输入，升级后沿用原有授权方式。
+        if (settings?.UseAliyunCli == true) UseCli.IsChecked = true;
+        else if (settings is { Kind: StorageKind.Oss, ProtectedOssAccess: null }) UseEnvironment.IsChecked = true;
+        else UseAccess.IsChecked = true;
+        RefreshAuth();
         StorageMessage.Text = "";
         Scroll.ScrollToTop();
     }
@@ -120,17 +125,39 @@ public partial class MainWindow : Window
         EndpointTitle.SetResourceReference(TextBlock.TextProperty, oss ? "Ui.OssEndpoint" : "Ui.HttpsRoot");
         OssFields.Visibility = oss ? Visibility.Visible : Visibility.Collapsed;
         Endpoint.Clear();
+        ClearAccess();
         StorageMessage.Text = "";
     }
 
-    private void OnSaveStorage(object sender, RoutedEventArgs e)
+    private void ClearAccess()
+    {
+        AccessId.Clear();
+        AccessSecret.Clear();
+        AccessToken.Clear();
+    }
+
+    private void OnAuthChanged(object sender, RoutedEventArgs e)
+    {
+        ClearAccess();
+        RefreshAuth();
+        StorageMessage.Text = "";
+    }
+
+    private void RefreshAuth()
+    {
+        AccessFields.Visibility = UseAccess.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        string key = UseCli.IsChecked == true ? "CliHint" : UseEnvironment.IsChecked == true ? "EnvironmentHint" :
+            settings?.ProtectedOssAccess is null ? "AccessHint" : "KeepAccessHint";
+        AuthHint.SetResourceReference(TextBlock.TextProperty, "Ui." + key);
+    }
+
+    private async void OnSaveStorage(object sender, RoutedEventArgs e)
     {
         string address = Endpoint.Text.Trim();
         var next = Oss.IsChecked == true
             ? new StorageSettings(StorageKind.Oss, address, Bucket.Text.Trim(), Prefix.Text.Trim().TrimEnd('/'))
             : new StorageSettings(StorageKind.Https, address);
-        bool same = settings is not null && settings.Kind == next.Kind && settings.Endpoint == next.Endpoint &&
-            settings.Bucket == next.Bucket && settings.Prefix == next.Prefix;
+        bool same = next.SameLocation(settings);
         // 切换存储不能把自动授权带入另一个桶或服务。
         next = next with
         {
@@ -144,9 +171,31 @@ public partial class MainWindow : Window
             StorageMessage.Text = error;
             return;
         }
+        if (next.Kind == StorageKind.Oss && UseAccess.IsChecked == true)
+        {
+            try { next = next.WithOssAccess(AccessId.Password, AccessSecret.Password, AccessToken.Password, settings); }
+            catch (ArgumentException) { StorageMessage.Text = UiText.Get("AccessRequired"); return; }
+            catch (Exception ex) when (ex is CryptographicException or InvalidDataException)
+            {
+                StorageMessage.Text = UiText.Get("AccessInvalid");
+                return;
+            }
+        }
         if (!same && settings?.Pair is not null && MessageBox.Show(this, UiText.Get("ChangeStorage"),
             UiText.Get("AutoSync"), MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
-        if (TrySave(next)) ShowDashboard();
+        // 等待原凭据的传输结束，避免保存后仍有旧任务向另一位置写入。
+        Setup.IsEnabled = false;
+        try
+        {
+            await SuspendSyncAsync();
+            if (exiting || !TrySave(next)) return;
+        }
+        finally
+        {
+            Setup.IsEnabled = true;
+            ResumeSync();
+        }
+        ShowDashboard();
     }
 
     private bool TrySave(StorageSettings next)
@@ -169,6 +218,7 @@ public partial class MainWindow : Window
     private void ShowDashboard()
     {
         if (settings is null) return;
+        ClearAccess();
         StorageLabel.Text = UiText.Get("StorageSaved", settings.Label);
         Setup.Visibility = Visibility.Collapsed;
         Dashboard.Visibility = Visibility.Visible;
