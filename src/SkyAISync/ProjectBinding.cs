@@ -11,7 +11,11 @@ namespace SkyAISync;
 // 项目标识只用于配对会话。目录只在本机使用，不向项目写入标记文件。
 internal sealed record ProjectBinding(Guid Key, string Folder, bool FromGit)
 {
-    public string Summary => $"{new DirectoryInfo(Folder).Name}   ·   {(FromGit ? UiText.Get("GitOrigin") : UiText.Get("Manual"))}   ·   {Key.ToString("N")[..8]}";
+    // 列表只展示项目名，配对来源和标识在悬停时查看。
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Name => new DirectoryInfo(Folder).Name;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Summary => $"{Name}   ·   {(FromGit ? UiText.Get("GitOrigin") : UiText.Get("Manual"))}   ·   {Key.ToString("N")[..8]}";
 
     public static async Task<Guid?> DetectAsync(string folder)
     {

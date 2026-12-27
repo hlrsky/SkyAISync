@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
@@ -16,6 +17,7 @@ public partial class MainWindow : Window
 {
     private readonly SettingsStore store;
     private readonly Forms.NotifyIcon tray;
+    private readonly StartupRegistration startup = new(Environment.ProcessPath!);
     private StorageSettings? settings;
     private string? selectedFolder;
     private ProjectBinding[] Bindings => settings?.Projects ?? [];
@@ -28,6 +30,7 @@ public partial class MainWindow : Window
         UiText.Initialize(store.LanguageFile);
         InitializeComponent();
         VersionLabel.Text = $"v{UpdateCheck.Current}";
+        Loaded += OnFirstShow;
         tray = new Forms.NotifyIcon
         {
             Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),
@@ -49,6 +52,27 @@ public partial class MainWindow : Window
         else ShowDashboard();
     }
 
+    private void OnFirstShow(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnFirstShow;
+        if (Dashboard.Visibility == Visibility.Visible) _ = ScanAsync();
+    }
+
+    private void ReadStartup(bool failed = false)
+    {
+        var state = startup.Read();
+        AutoStart.IsEnabled = state.HasValue;
+        AutoStart.IsChecked = state == true;
+        StartupMessage.Text = failed || !state.HasValue ? UiText.Get("StartupError") : "";
+        StartupMessage.Visibility = StartupMessage.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnAutoStart(object sender, RoutedEventArgs e)
+    {
+        // 此开关与存储设置相互独立，写入后重新读取，避免把失败显示为成功。
+        ReadStartup(failed: !startup.Set(AutoStart.IsChecked == true));
+    }
+
     private void OnLanguage(object sender, RoutedEventArgs e)
     {
         bool saved = UiText.Toggle(store.LanguageFile);
@@ -56,6 +80,7 @@ public partial class MainWindow : Window
         tray.ContextMenuStrip.Items[1].Text = UiText.Get("Exit");
         UpdatePanel.Visibility = Visibility.Collapsed;
         StorageMessage.Text = "";
+        ReadStartup();
         if (Dashboard.Visibility == Visibility.Visible)
         {
             Projects.ItemsSource = null;
@@ -66,6 +91,7 @@ public partial class MainWindow : Window
 
     private void EditStorage()
     {
+        ReadStartup();
         Setup.Visibility = Visibility.Visible;
         Dashboard.Visibility = Visibility.Collapsed;
         CancelSettings.Visibility = settings is null ? Visibility.Collapsed : Visibility.Visible;
@@ -127,7 +153,7 @@ public partial class MainWindow : Window
         Dashboard.Visibility = Visibility.Visible;
         ShowProjects();
         Scroll.ScrollToTop();
-        _ = ScanAsync();
+        if (IsLoaded) _ = ScanAsync();
     }
 
     private void ShowProjects()
@@ -235,19 +261,21 @@ public partial class MainWindow : Window
 
     private async void OnCheckUpdate(object sender, RoutedEventArgs e)
     {
-        UpdateButton.IsEnabled = false;
-        UpdateButton.SetResourceReference(ContentControl.ContentProperty, "Ui.Checking");
-        UpdatePanel.Visibility = Visibility.Collapsed;
+        // 检查期间允许关闭面板。迟到的结果只更新文字，不重新打开面板。
+        UpdatePanel.Visibility = Visibility.Visible;
+        if (!RetryUpdate.IsEnabled) return;
+        Workspace.IsEnabled = false;
+        CloseUpdate.Focus();
+        UpdateButton.IsEnabled = RetryUpdate.IsEnabled = false;
+        UpdateMessage.SetResourceReference(TextBlock.TextProperty, "Ui.Checking");
         try
         {
             var result = await UpdateCheck.CheckAsync();
             UpdateMessage.Text = result.Message;
-            UpdatePanel.Visibility = Visibility.Visible;
         }
         finally
         {
-            UpdateButton.IsEnabled = true;
-            UpdateButton.SetResourceReference(ContentControl.ContentProperty, "Ui.CheckUpdates");
+            UpdateButton.IsEnabled = RetryUpdate.IsEnabled = true;
         }
     }
 
@@ -260,13 +288,27 @@ public partial class MainWindow : Window
     private void OnSettings(object sender, RoutedEventArgs e) => EditStorage();
     private void OnCancelSettings(object sender, RoutedEventArgs e) => ShowDashboard();
     private async void OnScan(object sender, RoutedEventArgs e) => await ScanAsync();
-    private void OnDismissUpdate(object sender, RoutedEventArgs e) => UpdatePanel.Visibility = Visibility.Collapsed;
+    private void OnDismissUpdate(object sender, RoutedEventArgs e)
+    {
+        UpdatePanel.Visibility = Visibility.Collapsed;
+        Workspace.IsEnabled = true;
+        if (!UpdateButton.Focus()) LanguageButton.Focus();
+    }
 
-    // 只有主动收至托盘时才隐藏窗口，点击系统关闭按钮会退出程序。
-    private void OnHide(object sender, RoutedEventArgs e)
+    private void OnUpdateKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        e.Handled = true;
+        OnDismissUpdate(sender, e);
+    }
+
+    private void OnHide(object sender, RoutedEventArgs e) => HideToTray();
+
+    // 登录自启和手动收起共用一个托盘图标，关闭窗口仍正常退出。
+    internal void HideToTray()
     {
         tray.Visible = true;
-        Hide();
+        if (IsVisible) Hide();
     }
 
     internal void Restore()

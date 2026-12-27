@@ -24,7 +24,15 @@
   <data name="EndpointHint" xml:space="preserve"><value>Enter an https:// URL. The location stays on this PC. Omit passwords, keys and signed links.</value></data>
   <data name="Save" xml:space="preserve"><value>Save and continue</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="Settings" xml:space="preserve"><value>Storage settings</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="GeneralSettings" xml:space="preserve"><value>General</value></data>
+  <data name="CheckAgain" xml:space="preserve"><value>Check again</value></data>
+  <data name="UpdateTitle" xml:space="preserve"><value>Software updates</value></data>
+  <data name="CurrentVersion" xml:space="preserve"><value>Current version</value></data>
+  <data name="ClientDetails" xml:space="preserve"><value>Details</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="AutoStartHint" xml:space="preserve"><value>Run in the system tray at sign-in. Chats are never uploaded automatically. Changes apply immediately.</value></data>
+  <data name="StartupError" xml:space="preserve"><value>Check your permissions or an existing startup entry for another copy of the app.</value></data>
   <data name="ProjectsTitle" xml:space="preserve"><value>Projects and sessions</value></data>
   <data name="Bind" xml:space="preserve"><value>Link project</value></data>
   <data name="ProjectHint" xml:space="preserve"><value>Match by Git remote or pair folders manually. You manage the project files.</value></data>

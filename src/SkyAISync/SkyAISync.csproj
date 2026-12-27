@@ -7,7 +7,7 @@
     <ApplicationIcon>SkyAISync.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <!-- 更新检查和界面共用程序集版本，发布时只改此处。 -->
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="SkyAISync.ico" />

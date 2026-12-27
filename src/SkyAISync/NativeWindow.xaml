@@ -2,58 +2,84 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource Ui.NativeTitle}" Icon="SkyAISync.ico"
-        Width="850" Height="755" MinWidth="700" MinHeight="520" WindowStartupLocation="CenterOwner"
-        Background="#F5F7FB" Foreground="#192B46" FontFamily="Microsoft YaHei UI" FontSize="14">
+        Width="840" Height="720" MinWidth="660" MinHeight="520" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgBase}" Foreground="{StaticResource TextPrimary}"
+        FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="14"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
     <DockPanel>
-        <Border DockPanel.Dock="Bottom" Background="White" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Line}" Padding="22,13">
+        <!-- 底部执行状态与撤销栏 -->
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource BgHeader}" BorderThickness="0,1,0,0"
+                BorderBrush="{StaticResource LineSubtle}" Padding="22,12">
             <DockPanel>
-                <Button x:Name="Undo" DockPanel.Dock="Right" IsEnabled="False" Content="{DynamicResource Ui.Undo}" Click="OnUndo" Margin="12,0,0,0"/>
-                <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" MaxHeight="92"/>
+                <Button x:Name="Undo" DockPanel.Dock="Right" IsEnabled="False"
+                        Content="{DynamicResource Ui.Undo}" Click="OnUndo" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center"
+                           FontSize="13" Foreground="{StaticResource TextSecondary}" MaxHeight="84"/>
             </DockPanel>
         </Border>
+
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="Form" Margin="25,19">
-                <TextBlock Text="{DynamicResource Ui.NativeTitle}" FontSize="23" FontWeight="Bold"/>
-                <TextBlock x:Name="ProjectLabel" Foreground="{StaticResource Muted}" Margin="0,5,0,15" TextWrapping="Wrap"/>
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="{DynamicResource Ui.Rescan}" Click="OnRefresh" Margin="12,0,0,0"/>
-                    <ComboBox x:Name="ClientChoice" DisplayMemberPath="Name" FontSize="15" Padding="10,6"
+            <StackPanel x:Name="Form" Margin="24,20,24,22">
+                <!-- 标题、当前项目上下文与四端选择器 -->
+                <TextBlock Text="{DynamicResource Ui.NativeTitle}" FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock x:Name="ProjectLabel" Foreground="{StaticResource Muted}" FontFamily="Consolas"
+                           FontSize="12" Margin="0,5,0,14" TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
+                <DockPanel Margin="0,0,0,16">
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource Ui.Rescan}" Click="OnRefresh" Margin="10,0,0,0"/>
+                    <ComboBox x:Name="ClientChoice" DisplayMemberPath="Name"
                               AutomationProperties.Name="{DynamicResource Ui.Clients}" SelectionChanged="OnClientChanged"/>
                 </DockPanel>
-                <Border Background="White" CornerRadius="12" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,14,0,14" Padding="18">
+
+                <!-- 第一区：本机会话列表与上传/预览/打开 -->
+                <Border Background="{StaticResource BgSurface}" CornerRadius="12"
+                        BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,0,0,14" Padding="18,16">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource Ui.LocalSessions}" FontSize="16" FontWeight="SemiBold"/>
-                        <ListBox x:Name="Sessions" Height="146" Margin="0,9" BorderBrush="{StaticResource Line}"
+                        <TextBlock Text="{DynamicResource Ui.LocalSessions}" FontSize="14.5" FontWeight="SemiBold"/>
+                        <ListBox x:Name="Sessions" Height="130" Margin="0,10,0,12"
                                  AutomationProperties.Name="{DynamicResource Ui.LocalSessions}" SelectionChanged="OnSelection">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel Margin="5,4" ToolTip="{Binding Display}">
-                                        <TextBlock Text="{Binding Title}" MaxWidth="685" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding Id}" Foreground="{StaticResource Muted}" FontSize="12"/>
+                                    <StackPanel Margin="2,2" ToolTip="{Binding Display}">
+                                        <TextBlock Text="{Binding Title}" FontSize="13.5" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Id}" Foreground="{StaticResource Muted}"
+                                                   FontFamily="Consolas" FontSize="11.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <WrapPanel>
-                            <Button x:Name="Preview" Content="{DynamicResource Ui.Preview}" IsEnabled="False" Click="OnPreview" Margin="0,0,10,0"/>
-                            <Button x:Name="OpenChat" Content="{DynamicResource Ui.NativeOpen}" IsEnabled="False" Click="OnOpen" Margin="0,0,10,0"/>
-                            <Button x:Name="Send" Style="{StaticResource Primary}" Content="{DynamicResource Ui.NativeSend}" IsEnabled="False" Click="OnSend"/>
+                            <Button x:Name="Send" Style="{StaticResource Primary}" Content="{DynamicResource Ui.NativeSend}"
+                                    IsEnabled="False" Click="OnSend" Margin="0,0,8,4"/>
+                            <Button x:Name="OpenChat" Content="{DynamicResource Ui.NativeOpen}"
+                                    IsEnabled="False" Click="OnOpen" Margin="0,0,8,4"/>
+                            <Button x:Name="Preview" Style="{StaticResource SubtleButton}" Content="{DynamicResource Ui.Preview}"
+                                    IsEnabled="False" Click="OnPreview" Margin="0,0,0,4"/>
                         </WrapPanel>
-                        <TextBlock x:Name="OpenHint" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="OpenHint" Foreground="{StaticResource Muted}" FontSize="12"
+                                   Margin="0,8,0,0" TextWrapping="Wrap" Style="{StaticResource CollapseWhenEmpty}"/>
                     </StackPanel>
                 </Border>
-                <!-- 接收与写入分两步。只有本机复核目标会话后才显示确认操作。 -->
-                <Border Background="White" CornerRadius="12" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="18">
+
+                <!-- 第二区：接收与写入分两步，复核目标会话后再执行离线导入。 -->
+                <Border Background="{StaticResource BgSurface}" CornerRadius="12"
+                        BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="18,16">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource Ui.TransferCode}" FontSize="16" FontWeight="SemiBold"/>
-                        <TextBlock Text="{DynamicResource Ui.TransferHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Muted}" Margin="0,6,0,10"/>
-                        <TextBox x:Name="Code" MaxLength="80" AutomationProperties.Name="{DynamicResource Ui.TransferCode}"
-                                 FontFamily="Consolas" FontSize="14" TextChanged="OnCodeChanged"/>
+                        <TextBlock Text="{DynamicResource Ui.TransferCode}" FontSize="14.5" FontWeight="SemiBold"/>
+                        <TextBox x:Name="Code" MaxLength="80" Margin="0,10,0,0"
+                                 AutomationProperties.Name="{DynamicResource Ui.TransferCode}"
+                                 FontFamily="Consolas" FontSize="13.5" TextChanged="OnCodeChanged"/>
                         <WrapPanel Margin="0,12,0,0">
-                            <Button x:Name="Copy" Content="{DynamicResource Ui.CopyTransfer}" Click="OnCopy" IsEnabled="False" Margin="0,0,10,0"/>
-                            <Button x:Name="Receive" Content="{DynamicResource Ui.Receive}" Click="OnReceive" IsEnabled="False" Margin="0,0,10,0"/>
-                            <Button x:Name="Restore" Content="{DynamicResource Ui.Restore}" Click="OnRestore" Style="{StaticResource Primary}" IsEnabled="False"/>
+                            <Button x:Name="Restore" Content="{DynamicResource Ui.Restore}" Click="OnRestore"
+                                    Style="{StaticResource Primary}" IsEnabled="False" Margin="0,0,8,4"/>
+                            <Button x:Name="Receive" Content="{DynamicResource Ui.Receive}" Click="OnReceive"
+                                    IsEnabled="False" Margin="0,0,8,4"/>
+                            <Button x:Name="Copy" Style="{StaticResource SubtleButton}" Content="{DynamicResource Ui.CopyTransfer}"
+                                    Click="OnCopy" IsEnabled="False" Margin="0,0,0,4"/>
                         </WrapPanel>
+                        <TextBlock Text="{DynamicResource Ui.TransferHint}" TextWrapping="Wrap"
+                                   FontSize="12" Foreground="{StaticResource Muted}" Margin="0,8,0,0"/>
                     </StackPanel>
                 </Border>
             </StackPanel>

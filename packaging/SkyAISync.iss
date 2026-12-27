@@ -29,8 +29,17 @@ RestartApplications=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 
+[CustomMessages]
+english.StartInTray=Start SkyAISync in the system tray when I sign in to Windows
+chinesesimplified.StartInTray=登录 Windows 后自动启动 SkyAISync 并收至托盘
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "autostart"; Description: "{cm:StartInTray}"; Check: OfferStartup
+
+[Registry]
+; 首次安装或从无自启功能的旧版升级时提供选项，后续升级保留应用中的选择。
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "SkyAISync"; ValueData: """{app}\SkyAISync.exe"" --tray"; Tasks: autostart; Flags: createvalueifdoesntexist
 
 [Files]
 Source: "{#AppFile}"; DestDir: "{app}"; Flags: ignoreversion
@@ -41,3 +50,29 @@ Name: "{userdesktop}\SkyAISync"; Filename: "{app}\SkyAISync.exe"; Tasks: desktop
 
 [Run]
 Filename: "{app}\SkyAISync.exe"; Description: "{cm:LaunchProgram,SkyAISync}"; Flags: postinstall nowait skipifsilent
+
+[Code]
+const
+  RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
+
+function OfferStartup: Boolean;
+begin
+  Result := (GetPreviousData('StartupOffered', '') = '') and
+            not RegValueExists(HKCU, RunKey, 'SkyAISync');
+end;
+
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  SetPreviousData(PreviousDataKey, 'StartupOffered', '1');
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Command: String;
+begin
+  { 仅移除指向本次安装的启动项，保留其他副本和用户自定义命令。 }
+  if (CurUninstallStep = usUninstall) and
+     RegQueryStringValue(HKCU, RunKey, 'SkyAISync', Command) and
+     (CompareText(Command, ExpandConstant('"{app}\SkyAISync.exe" --tray')) = 0) then
+    RegDeleteValue(HKCU, RunKey, 'SkyAISync');
+end;

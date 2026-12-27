@@ -24,7 +24,15 @@
   <data name="EndpointHint" xml:space="preserve"><value>填写以 https:// 开头的地址。只在本机保存位置，请勿填写密码、密钥或签名链接。</value></data>
   <data name="Save" xml:space="preserve"><value>保存并继续</value></data>
   <data name="Cancel" xml:space="preserve"><value>取消</value></data>
-  <data name="Settings" xml:space="preserve"><value>存储设置</value></data>
+  <data name="Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="GeneralSettings" xml:space="preserve"><value>通用设置</value></data>
+  <data name="CheckAgain" xml:space="preserve"><value>重新检查</value></data>
+  <data name="UpdateTitle" xml:space="preserve"><value>版本更新</value></data>
+  <data name="CurrentVersion" xml:space="preserve"><value>当前版本</value></data>
+  <data name="ClientDetails" xml:space="preserve"><value>兼容详情</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>开机自动启动</value></data>
+  <data name="AutoStartHint" xml:space="preserve"><value>登录 Windows 后在托盘运行，不自动上传会话。更改立即生效。</value></data>
+  <data name="StartupError" xml:space="preserve"><value>无法管理启动项，请检查当前用户权限或其他版本的启动项。</value></data>
   <data name="ProjectsTitle" xml:space="preserve"><value>项目与会话</value></data>
   <data name="Bind" xml:space="preserve"><value>绑定项目</value></data>
   <data name="ProjectHint" xml:space="preserve"><value>优先匹配 Git 远端，也可手动配对目录。项目文件由你自行管理。</value></data>

@@ -6,13 +6,19 @@ Standalone Windows app for moving selected AI conversations between your own PCs
 
 SkyAISync 是一款独立的 .NET 11 Windows 桌面软件。换电脑时，可以把指定项目的 AI 会话交给另一台电脑上的同款客户端，沿用原会话 ID。**无需安装插件，必须自备存储。** 项目文件、Git 对象和未提交的改动仍由你自己管理。
 
-**0.2.0 实验版**支持手动加密传输和离线导入。四端均有适配器，验证深度不同。请先使用虚构会话测试。已在两台 Windows 电脑上用临时 HTTPS 中转完成合成会话往返。T3 和 Codex 使用本机模拟模型，DSH 验证到原生消息读写，Antigravity 验证到列表识别。尚未完整验收桌面侧栏、真实模型及 OSS。
+**0.3.0 实验版**支持手动加密传输和离线导入。四端均有适配器，验证深度不同。请先使用虚构会话测试。已在两台 Windows 电脑上用临时 HTTPS 中转完成合成会话往返。T3 和 Codex 使用本机模拟模型，DSH 验证到原生消息读写，Antigravity 验证到列表识别。OSS 已用虚构会话验证单机加密上传和读回。桌面侧栏、真实模型与跨账号 OSS 往返仍需验证。
 
 ## 安装
 
-[下载 Windows x64 安装包 v0.2.0](https://github.com/hlrsky/SkyAISync/releases/download/v0.2.0/SkyAISync-0.2.0-win-x64-Setup.exe) · [所有版本与 SHA-256 校验文件](https://github.com/hlrsky/SkyAISync/releases)
+[下载 Windows x64 安装包 v0.3.0](https://github.com/hlrsky/SkyAISync/releases/download/v0.3.0/SkyAISync-0.3.0-win-x64-Setup.exe) · [所有版本与 SHA-256 校验文件](https://github.com/hlrsky/SkyAISync/releases)
 
-私有仓库需要先登录有访问权的 GitHub 账号。安装包自带 .NET 运行时，仅安装到当前 Windows 用户，支持开始菜单启动和系统卸载。升级前请退出托盘程序。安装和卸载均保留本机配置及备份。首版程序尚未进行代码签名。
+私有仓库需要先登录有访问权的 GitHub 账号。安装包自带 .NET 运行时，仅安装到当前 Windows 用户，支持开始菜单启动和系统卸载。升级前请退出托盘程序。安装和卸载均保留本机配置及备份。本版安装包未进行代码签名。
+
+## 深色界面与自启动
+
+主界面列出项目和本机客户端。点击“兼容详情”可查看各客户端的验证范围。存储旁的“已保存”只表示本地配置已保存，实际读写权限在传输时验证。
+
+安装时默认勾选开机自动启动。登录 Windows 后客户端静默进入托盘，打开主窗口时才扫描本机索引。双击托盘图标或再次运行程序即可打开。可在“设置”中随时关闭自启，开关立即生效。升级保留你的选择。启动时不会自动上传、导入会话或检查更新。
 
 ## 换电脑继续工作
 
@@ -46,6 +52,6 @@ dotnet publish src/SkyAISync/SkyAISync.csproj -c Release -r win-x64 --self-conta
 
 要生成安装包，请使用 Inno Setup 7 编译 `packaging\SkyAISync.iss`，输出在 `artifacts\release`。安装脚本只打包上述单文件程序。
 
-“检查更新”只在点击后查询本仓库的 GitHub Releases，按 `v主版本.次版本.修订号` 比较正式版。私有仓库可在登录 GitHub 后查看发布页，或自行向进程提供只对此仓库有 Contents 读取权限的 `SKYAISYNC_GITHUB_TOKEN`。不将令牌保存到配置中。发现新版后由用户下载，退出旧版并运行新安装包。更新检查不使用存储地址、项目路径或聊天内容。
+“检查更新”只在点击后查询本仓库的 GitHub Releases，按 `v主版本.次版本.修订号` 比较正式版。更新面板展示当前版本和检查结果，支持重新检查，按 Esc 关闭。私有仓库可在登录 GitHub 后查看发布页，或自行向进程提供只对此仓库有 Contents 读取权限的 `SKYAISYNC_GITHUB_TOKEN`。不将令牌保存到配置中。发现新版后由用户下载，退出旧版并运行新安装包。更新检查不使用存储地址、项目路径或聊天内容。
 
 单文件发布采用解压兼容模式，首次启动会在本机解压运行库。该配置会触发 [NETSDK1244 提示](https://github.com/dotnet/sdk/issues/57465)，用于解决当前 .NET 11 WPF 混合模式组件从内存加载时的启动错误。

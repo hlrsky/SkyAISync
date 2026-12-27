@@ -4,13 +4,19 @@
 
 SkyAISync is a standalone .NET 11 Windows app for moving selected AI conversations between your own PCs. It keeps the original conversation ID in the same client. **No plugin is required. You must provide storage.** Use Git or your usual tools to manage project files and uncommitted work.
 
-**0.2.0 is experimental.** It supports manual encrypted transfers and offline imports for four clients with different levels of validation. Try a disposable conversation first. Two Windows PCs exchanged synthetic conversations over a temporary HTTPS relay. T3 and Codex used a local mock model. DSH restored and appended messages. Antigravity listed the original ID and title. Desktop sidebars, live models and OSS still require validation.
+**0.3.0 is experimental.** It supports manual encrypted transfers and offline imports for four clients with different levels of validation. Try a disposable conversation first. Two Windows PCs exchanged synthetic conversations over a temporary HTTPS relay. T3 and Codex used a local mock model. DSH restored and appended messages. Antigravity listed the original ID and title. A synthetic chat was encrypted, uploaded and read back on one PC using OSS. Desktop sidebars, live models and cross-account OSS transfers still require validation.
 
 ## Install
 
-[Download the Windows x64 installer for v0.2.0](https://github.com/hlrsky/SkyAISync/releases/download/v0.2.0/SkyAISync-0.2.0-win-x64-Setup.exe) · [Releases and SHA-256 checksums](https://github.com/hlrsky/SkyAISync/releases)
+[Download the Windows x64 installer for v0.3.0](https://github.com/hlrsky/SkyAISync/releases/download/v0.3.0/SkyAISync-0.3.0-win-x64-Setup.exe) · [Releases and SHA-256 checksums](https://github.com/hlrsky/SkyAISync/releases)
 
-Sign in to GitHub with access to the private repository. The installer includes .NET and installs for the current user with a Start menu shortcut and Windows uninstall support. Quit the tray app before upgrading. Updates and uninstall preserve local settings and backups. This first release is unsigned.
+Sign in to GitHub with access to the private repository. The installer includes .NET and installs for the current user with a Start menu shortcut and Windows uninstall support. Quit the tray app before upgrading. Updates and uninstall preserve local settings and backups. The installer is unsigned.
+
+## Dark interface and startup
+
+The main window shows linked projects and local clients. Open **Details** to see what has been tested. **Saved** confirms the local settings were stored. Transfers verify storage access.
+
+**Start with Windows** is selected by default during installation. At sign-in, the app starts quietly in the tray and waits until you open the window to scan local indexes. Double-click the tray icon or launch the app again to open it. The startup switch in **Settings** applies immediately and survives upgrades. Startup never uploads or imports conversations or checks for updates.
 
 ## Continue on another PC
 
@@ -44,6 +50,6 @@ dotnet publish src/SkyAISync/SkyAISync.csproj -c Release -r win-x64 --self-conta
 
 Compile `packaging\SkyAISync.iss` with Inno Setup 7 to create the installer in `artifacts\release`. The installer includes only the published single-file app.
 
-**Check for updates** queries this repository's GitHub Releases only when clicked. It compares stable versions tagged `vMAJOR.MINOR.PATCH`. For a private repository, sign in to GitHub to view releases or supply the process with `SKYAISYNC_GITHUB_TOKEN` limited to read-only Contents access for this repository. The app does not save that token. To update, download the release, quit the old app and run the new installer. Update checks do not send storage settings, project paths or conversations.
+**Check for updates** queries this repository's GitHub Releases only when clicked. The panel shows the current version, check result and retry action. Press Esc to close it. It compares stable versions tagged `vMAJOR.MINOR.PATCH`. For a private repository, sign in to GitHub to view releases or supply the process with `SKYAISYNC_GITHUB_TOKEN` limited to read-only Contents access for this repository. The app does not save that token. To update, download the release, quit the old app and run the new installer. Update checks do not send storage settings, project paths or conversations.
 
 The portable build extracts its runtime on first launch. This compatibility setting triggers [NETSDK1244](https://github.com/dotnet/sdk/issues/57465) and allows mixed-mode WPF components to load on .NET 11.
