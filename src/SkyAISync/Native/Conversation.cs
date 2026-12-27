@@ -11,7 +11,8 @@ namespace SkyAISync;
 
 internal sealed record SessionEntry(string Id, string Title, string? File = null)
 {
-    public string Display => $"{Title}  ·  {Id}";
+    // 命令行创建的会话可能没有标题，仍可通过完整 ID 定位。
+    public string Display => string.IsNullOrWhiteSpace(Title) ? Id : $"{Title}  ·  {Id}";
 }
 
 internal sealed record ChatLine(string Role, string Text);
@@ -21,9 +22,13 @@ internal sealed record Conversation(
     Guid Project, ClientKind Kind, string Id, string Title, ChatLine[] Lines,
     string Provider = "", string Model = "", GravityData? Gravity = null, int Format = 1)
 {
+    // 旧版本只有桌面索引。命令行会话使用单独的格式号，让旧版也能明确拒绝误导入。
+    internal const int GravityCliFormat = 2;
+
     public void Validate(Guid project, ClientKind client)
     {
-        if (Format != 1 || Project != project || project == Guid.Empty || client != Kind || !Enum.IsDefined(client))
+        bool supported = Format == 1 || (Format == GravityCliFormat && Kind == ClientKind.Antigravity);
+        if (!supported || Project != project || project == Guid.Empty || client != Kind || !Enum.IsDefined(client))
             throw new InvalidDataException(UiText.Get("WrongTarget"));
         if (!ValidId(Kind, Id) || Title is null || Title.Length > 4096 || Lines is null ||
             Lines.Length > 100_000 || Lines.Any(x => x is null || x.Role is not ("user" or "assistant") || string.IsNullOrEmpty(x.Text)) ||
@@ -53,7 +58,7 @@ internal sealed record Conversation(
     public int MissingFrom(Conversation? local)
     {
         if (local is null) return 0;
-        if (local.Project != Project || local.Kind != Kind || local.Id != Id) throw Conflict();
+        if (local.Project != Project || local.Kind != Kind || local.Id != Id || local.Format != Format) throw Conflict();
         if (Gravity is not null) return Gravity.Compare(local.Gravity!);
         int common = Math.Min(local.Lines.Length, Lines.Length);
         if (!Lines.Take(common).SequenceEqual(local.Lines.Take(common))) throw Conflict();
@@ -120,6 +125,19 @@ internal static class NativeDb
 
 internal sealed record NativeClient(ClientKind Kind, string Root, ProjectBinding Project)
 {
+    // 同一电脑上的桌面版和 agy 各自维护索引。只在用户明确选择的目录中读写。
+    internal bool IsGravityCli => Kind == ClientKind.Antigravity && string.Equals(
+        Path.GetFileName(Path.TrimEndingDirectorySeparator(Root)), "antigravity-cli", StringComparison.OrdinalIgnoreCase);
+    internal string GravityApp => IsGravityCli ? "antigravity-cli" : "antigravity";
+    internal static string AgyPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "agy", "bin", "agy.exe");
+
+    internal void CheckTarget(Conversation chat)
+    {
+        if (IsGravityCli != (chat.Format == Conversation.GravityCliFormat))
+            throw new InvalidDataException(UiText.Get("WrongTarget"));
+    }
+
     public string Index => Path.Combine(Root, Kind switch
     {
         ClientKind.T3 => @"userdata\statev2.sqlite",
@@ -142,14 +160,14 @@ internal sealed record NativeClient(ClientKind Kind, string Root, ProjectBinding
             ClientKind.Codex => "SELECT id,coalesce(nullif(name,''),title),cwd,rollout_path FROM threads WHERE archived=0 ORDER BY updated_at DESC",
             ClientKind.Antigravity => """
                 SELECT conversation_id,title,json_extract(workspace_uris,'$[0]'),NULL FROM conversation_summaries
-                WHERE json_array_length(workspace_uris)=1 AND app_data_dir='antigravity' AND parent_conversation_id=''
+                WHERE json_array_length(workspace_uris)=1 AND app_data_dir=@p0 AND parent_conversation_id=''
                 ORDER BY last_modified_time DESC
                 """,
             _ => throw Conversation.Invalid()
         };
         var entries = new List<SessionEntry>();
         using var db = NativeDb.Open(Index);
-        using var command = db.Query(sql);
+        using var command = Kind == ClientKind.Antigravity ? db.Query(sql, GravityApp) : db.Query(sql);
         using var rows = command.ExecuteReader();
         while (rows.Read())
         {
@@ -199,6 +217,17 @@ internal sealed record NativeClient(ClientKind Kind, string Root, ProjectBinding
     public void Open(string id)
     {
         if (!Sessions().Any(s => s.Id == id)) throw Conversation.Invalid();
+        if (IsGravityCli)
+        {
+            // 固定使用本机安装路径和已校验的会话 ID，不经过命令解释器或附带消息。
+            Process.Start(new ProcessStartInfo(AgyPath)
+            {
+                UseShellExecute = true,
+                WorkingDirectory = Project.Folder,
+                ArgumentList = { "--conversation", id }
+            });
+            return;
+        }
         // 只唤起原客户端，不带提示词，未提供线程链接的版本由用户在侧栏选择。
         Process.Start(new ProcessStartInfo(OpenTarget(id)) { UseShellExecute = true });
     }

@@ -47,7 +47,8 @@
   <data name="PairCode" xml:space="preserve"><value>Project pairing code</value></data>
   <data name="ConfirmBind" xml:space="preserve"><value>Confirm link</value></data>
   <data name="Open" xml:space="preserve"><value>Open SkyAISync</value></data>
-  <data name="Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="Exit" xml:space="preserve"><value>Exit SkyAISync</value></data>
+  <data name="CloseDialogFirst" xml:space="preserve"><value>Finish the current action and close the dialog before exiting from the tray.</value></data>
   <data name="HttpsRoot" xml:space="preserve"><value>Relay API base URL</value></data>
   <data name="OssEndpoint" xml:space="preserve"><value>OSS endpoint</value></data>
   <data name="SaveError" xml:space="preserve"><value>Could not save settings. Check folder permissions and free space.</value></data>
@@ -92,13 +93,13 @@
   <data name="Folders" xml:space="preserve"><value>folders</value></data>
   <data name="Related" xml:space="preserve"><value>linked chats</value></data>
   <data name="T3Evidence" xml:space="preserve"><value>Server resumed chat</value></data>
-  <data name="T3Detail" xml:space="preserve"><value>0.1.18 and one tested Nightly build resumed the same ID across two PCs with a mock model.</value></data>
+  <data name="T3Detail" xml:space="preserve"><value>0.1.18 and a tested Nightly build resumed live chats both ways. Desktop sidebar unverified.</value></data>
   <data name="CodexEvidence" xml:space="preserve"><value>CLI round trip passed</value></data>
-  <data name="CodexDetail" xml:space="preserve"><value>CLI 0.180.0 preserved context across two PCs with a mock model. Desktop sidebar unverified.</value></data>
-  <data name="AgyEvidence" xml:space="preserve"><value>CLI found the chat</value></data>
-  <data name="AgyDetail" xml:space="preserve"><value>Both PCs listed the test ID and title. History loading and replies remain unverified.</value></data>
-  <data name="DshEvidence" xml:space="preserve"><value>Storage round trip passed</value></data>
-  <data name="DshDetail" xml:space="preserve"><value>0.3.0-rc.5 restored and appended messages on two PCs. Model replies remain unverified.</value></data>
+  <data name="CodexDetail" xml:space="preserve"><value>CLI 0.180.0 resumed live chats on both PCs. Desktop sidebar unverified.</value></data>
+  <data name="AgyEvidence" xml:space="preserve"><value>CLI round trip passed</value></data>
+  <data name="AgyDetail" xml:space="preserve"><value>agy 1.6.4 resumed the original ID on both PCs. Desktop uses a separate, unverified sidebar.</value></data>
+  <data name="DshEvidence" xml:space="preserve"><value>Native replies verified</value></data>
+  <data name="DshDetail" xml:space="preserve"><value>The bundled 0.3.0-rc.5 headless client resumed live chats both ways. Desktop sidebar unverified.</value></data>
   <data name="Missing" xml:space="preserve"><value>No local store</value></data>
   <data name="BadFormat" xml:space="preserve"><value>Check log format</value></data>
   <data name="Locked" xml:space="preserve"><value>Database busy</value></data>

@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace SkyAISync.Tests;
@@ -31,6 +32,8 @@ public sealed class NativeTests : IDisposable
     [DataRow("0.1.18", true)]
     [DataRow("0.1.19-nightly.20261227.6859", true)]
     [DataRow("0.1.19-nightly.20261227.6860", false)]
+    [DataRow("0.1.19-nightly.20261227.6872", true)]
+    [DataRow("0.1.19-nightly.20261227.6873", false)]
     [DataRow("0.1.19", false)]
     [DataRow(null, false)]
     public void T3_OnlyTestedBuildsMayImport(string? version, bool allowed)
@@ -166,6 +169,32 @@ public sealed class NativeTests : IDisposable
     }
 
     [TestMethod]
+    public void Codex_PaginatedHistory_ContinuesPhysicalOrdinalsAndRejectsGaps()
+    {
+        var client = Client(ClientKind.Codex);
+        Seed(client);
+        var chat = Sample(client.Kind);
+        Assert.IsTrue(Edit(client).Apply(chat));
+        string path = client.Sessions().Single().File!;
+        // 模拟分页日志，末尾包含不会被同步的统计事件，序号仍须覆盖这条记录。
+        var rows = File.ReadAllLines(path).Select(line => JsonNode.Parse(line)!).ToList();
+        rows[0]["payload"]!["history_mode"] = "paginated";
+        rows.Add(JsonNode.Parse("""{"type":"token_usage_record","payload":{}}""")!);
+        for (int i = 0; i < rows.Count; i++) rows[i]["ordinal"] = i;
+        File.WriteAllLines(path, rows.Select(row => row.ToJsonString()));
+        var next = chat with { Lines = [.. chat.Lines, new("user", "turn 13"), new("assistant", "reply 13")] };
+        Assert.IsTrue(Edit(client).Apply(next));
+        var written = File.ReadAllLines(path);
+        Assert.IsTrue(written.Length > rows.Count);
+        for (int i = 0; i < written.Length; i++)
+            Assert.AreEqual(i, JsonNode.Parse(written[i])!["ordinal"]!.GetValue<int>());
+        rows[1]["ordinal"] = 3;
+        written[1] = rows[1].ToJsonString();
+        File.WriteAllLines(path, written);
+        Assert.Throws<InvalidDataException>(() => client.Read(Id));
+    }
+
+    [TestMethod]
     public void Codex_DesktopAndLegacyEvents_AreReadOncePerTurn()
     {
         var client = Client(ClientKind.Codex);
@@ -287,6 +316,37 @@ public sealed class NativeTests : IDisposable
         Assert.IsTrue(changed.Apply(newer));
         File.AppendAllText(client.Sessions().Single().File!, "\n");
         Assert.Throws<IOException>(changed.Undo);
+    }
+
+    [TestMethod]
+    public void Antigravity_Cli_RequiresItsOwnProjectAndANativeDatabaseVersion()
+    {
+        var client = Client(ClientKind.Antigravity, "antigravity-cli");
+        Seed(client);
+        Conversation Cli(int steps) => Gravity(steps) with { Format = Conversation.GravityCliFormat };
+        // 桌面索引不能代替命令行应用的本机项目登记。
+        Assert.Throws<InvalidOperationException>(() => Edit(client).Apply(Cli(1)));
+        using (var db = NativeDb.Open(client.Index, true))
+            db.Execute("UPDATE conversation_summaries SET app_data_dir='antigravity-cli'");
+        Assert.Throws<InvalidDataException>(() => Edit(client).Apply(Gravity(1)));
+        Assert.IsTrue(Edit(client).Apply(Cli(1)));
+        Assert.IsTrue(Edit(client).Apply(Cli(2)));
+        var received = Packet.Seal(client.Read(Id)).Decode(project, client.Kind);
+        Assert.IsFalse(Edit(client).Apply(received));
+        Assert.Throws<InvalidDataException>(() => Edit(Client(ClientKind.Antigravity)).Apply(received));
+        Assert.HasCount(1, client.Sessions());
+        string path = Path.Combine(client.Root, "conversations", Id + ".db");
+        using (var db = NativeDb.Open(path, true))
+        {
+            Assert.AreEqual(1L, db.Value("PRAGMA user_version"));
+            // 若只改会话索引，原生回复会把来源路径写回来。轨迹也必须指向本机项目。
+            var metadata = (byte[])db.Value("SELECT data FROM trajectory_metadata_blob WHERE id='main'")!;
+            Assert.Contains(new Uri(client.Project.Folder).AbsoluteUri, Encoding.UTF8.GetString(metadata));
+            Assert.Contains(Id, Encoding.UTF8.GetString(metadata));
+            Assert.IsEmpty(received.Gravity!.Tables[^1]);
+            db.Execute("PRAGMA user_version=2");
+        }
+        Assert.Throws<InvalidDataException>(() => Edit(client).Apply(Cli(3)));
     }
 
     [TestMethod]

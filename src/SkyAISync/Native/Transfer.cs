@@ -86,7 +86,10 @@ internal sealed class Transfer(StorageSettings settings, HttpClient? http = null
     public async Task<Conversation> ReceiveAsync(string code, NativeClient target, CancellationToken stop)
     {
         byte[] bytes = await ExchangeAsync(code.Trim(), null, stop);
-        return await Task.Run(() => new Packet(code.Trim(), bytes).Decode(target.Project.Key, target.Kind), stop);
+        var chat = await Task.Run(() => new Packet(code.Trim(), bytes).Decode(target.Project.Key, target.Kind), stop);
+        // 在显示预览或定位已存在的会话之前，核对反重力桌面版与命令行版的目标。
+        target.CheckTarget(chat);
+        return chat;
     }
 
     private async Task<byte[]> ExchangeAsync(string code, byte[]? upload, CancellationToken stop)

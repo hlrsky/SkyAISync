@@ -4,11 +4,11 @@
 
 SkyAISync is a standalone .NET 11 Windows app for moving selected AI conversations between your own PCs. It keeps the original conversation ID in the same client. **No plugin is required. You must provide storage.** Use Git or your usual tools to manage project files and uncommitted work.
 
-**0.3.0 is experimental.** It supports manual encrypted transfers and offline imports for four clients with different levels of validation. Try a disposable conversation first. Two Windows PCs exchanged synthetic conversations over a temporary HTTPS relay. T3 and Codex used a local mock model. DSH restored and appended messages. Antigravity listed the original ID and title. A synthetic chat was encrypted, uploaded and read back on one PC using OSS. Desktop sidebars, live models and cross-account OSS transfers still require validation.
+**0.3.1 is experimental.** Two Windows PCs exchanged encrypted chats through user-configured OSS. T3 Code, Codex, Antigravity CLI and DeepSeek Harness kept the original conversation ID. Live models recalled a random token from the other PC in both directions. These checks used isolated profiles and native services or command-line interfaces. Desktop sidebar flows remain unverified. Try a disposable chat first.
 
 ## Install
 
-[Download the Windows x64 installer for v0.3.0](https://github.com/hlrsky/SkyAISync/releases/download/v0.3.0/SkyAISync-0.3.0-win-x64-Setup.exe) · [Releases and SHA-256 checksums](https://github.com/hlrsky/SkyAISync/releases)
+[Download the Windows x64 installer for v0.3.1](https://github.com/hlrsky/SkyAISync/releases/download/v0.3.1/SkyAISync-0.3.1-win-x64-Setup.exe) · [Releases and SHA-256 checksums](https://github.com/hlrsky/SkyAISync/releases)
 
 Sign in to GitHub with access to the private repository. The installer includes .NET and installs for the current user with a Start menu shortcut and Windows uninstall support. Quit the tray app before upgrading. Updates and uninstall preserve local settings and backups. The installer is unsigned.
 
@@ -16,7 +16,7 @@ Sign in to GitHub with access to the private repository. The installer includes 
 
 The main window shows linked projects and local clients. Open **Details** to see what has been tested. **Saved** confirms the local settings were stored. Transfers verify storage access.
 
-**Start with Windows** is selected by default during installation. At sign-in, the app starts quietly in the tray and waits until you open the window to scan local indexes. Double-click the tray icon or launch the app again to open it. The startup switch in **Settings** applies immediately and survives upgrades. Startup never uploads or imports conversations or checks for updates.
+**Start with Windows** is selected by default during installation. At sign-in, the app starts quietly in the tray and waits until you open the window to scan local indexes. Closing the window with × leaves the app running in the notification area. Look under **Show hidden icons** if needed. Double-click the icon or launch the app again to reopen the window. Right-click the icon and select **Exit SkyAISync** to quit. The startup switch in **Settings** applies immediately and survives upgrades. Startup never uploads or imports conversations or checks for updates.
 
 ## Continue on another PC
 
@@ -24,7 +24,7 @@ The main window shows linked projects and local clients. Open **Details** to see
 2. Link each local project root. A shared Git `origin` matches across different paths. Without a remote or Git, copy the **project pairing code** from A when linking B. Only exact roots match. Initialize local data in the destination client. Register the folder in T3 first. Antigravity needs an existing unambiguous project record.
 3. After turn 12 on A, choose **Resume chat**, pick the client and chat, review it and confirm upload. Wait for verified read-back. Save the **64-character transfer code** securely before shutdown. It is the decryption key. Switching clients or closing the dialog clears it. A project pairing code cannot decrypt a chat.
 4. In the same project and client on B, paste the transfer code and download for verification. The chat stays in memory at this point. Quit the target client fully and confirm offline import. A busy client, unsupported version or divergent history blocks the write. Leave database journals intact.
-5. Open the client. T3 Code and Codex request the original ID. For Antigravity and DSH, select the chat manually in the sidebar. Check the context and type turn 13 yourself. Upload from B and import on A using the new code for turn 14. SkyAISync never sends or executes historical messages automatically.
+5. Open the client. T3 Code, Codex and Antigravity CLI request the original ID. Antigravity desktop and CLI use separate indexes. Choose the same one on both PCs. For Antigravity desktop and DSH, select the chat in the sidebar. Check the context and type turn 13 yourself. Upload from B and import on A using the new code for turn 14. SkyAISync never sends or executes historical messages automatically.
 
 ## Storage and safety
 

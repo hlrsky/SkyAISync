@@ -19,9 +19,9 @@ internal static class CodexLog
     }
 
     public static Conversation Read(NativeClient client, SessionEntry entry) =>
-        Parse(client, entry, FileFor(client, entry));
+        Parse(client, entry, FileFor(client, entry), out _);
 
-    private static Conversation Parse(NativeClient client, SessionEntry entry, string path)
+    private static Conversation Parse(NativeClient client, SessionEntry entry, string path, out long? nextOrdinal)
     {
         // 只提取可见问答，忽略系统提示、命令输出、附件和工具调用。
         var lines = new List<ChatLine>();
@@ -29,6 +29,7 @@ internal static class CodexLog
         int start = 0;
         string? provider = null;
         bool pending = false;
+        nextOrdinal = null;
         foreach (var row in File.ReadLines(path))
         {
             using var json = JsonDocument.Parse(row);
@@ -40,6 +41,15 @@ internal static class CodexLog
                 if (meta.GetProperty("id").GetString() != entry.Id ||
                     !ProjectIndex.Matches(meta.GetProperty("cwd").GetString()!, client.Project.Folder)) throw Conversation.Invalid();
                 provider = meta.GetProperty("model_provider").GetString();
+                if (meta.TryGetProperty("history_mode", out var mode) && mode.ValueEquals("paginated"))
+                    nextOrdinal = 0;
+            }
+            // 分页日志按物理记录编号，工具事件等未同步的行也占用序号。缺号时不能猜测写入位置。
+            if (nextOrdinal.HasValue)
+            {
+                if (!record.TryGetProperty("ordinal", out var ordinal) || ordinal.GetInt64() != nextOrdinal.Value)
+                    throw Conversation.Invalid();
+                nextOrdinal++;
             }
             if (type != "event_msg") continue;
             var data = record.GetProperty("payload");
@@ -85,8 +95,10 @@ internal static class CodexLog
         string path = entry is null ? Path.Combine(client.Root, "sessions", $"{now:yyyy}", $"{now:MM}", $"{now:dd}",
             $"rollout-{now:yyyy-MM-ddTHH-mm-ss}-{chat.Id}.jsonl") : FileFor(client, entry);
         string copy = edit.Stage(path, entry is not null);
-        if (entry is not null && Parse(client, entry, copy).Provider != chat.Provider) throw Conversation.Conflict();
-        Append(client, chat, first, copy, now);
+        long? nextOrdinal = null;
+        if (entry is not null && Parse(client, entry, copy, out nextOrdinal).Provider != chat.Provider)
+            throw Conversation.Conflict();
+        Append(client, chat, first, copy, now, nextOrdinal);
         using var db = NativeDb.Open(edit.Stage(client.Index, true), true);
         long ms = now.ToUnixTimeMilliseconds();
         if (entry is null)
@@ -115,23 +127,26 @@ internal static class CodexLog
         var provider = edit.RequireCodex();
         var entry = provider.Sessions().SingleOrDefault(s => s.Id == id) ?? throw Conversation.Conflict();
         string copy = edit.Stage(FileFor(provider, entry), true, provider);
-        var local = Parse(provider, entry, copy);
+        var local = Parse(provider, entry, copy, out var nextOrdinal);
         var lastUser = local.Lines.LastOrDefault(l => l.Role == "user");
         string expected = chat.Lines.Take(first).Last(l => l.Role == "user").Text;
         if (local.Lines.LastOrDefault() != chat.Lines[first - 1] || lastUser is null ||
             !(lastUser.Text == expected || (lastUser.Text.StartsWith("[T3 Code:", StringComparison.Ordinal) &&
                 lastUser.Text.EndsWith("\n\n" + expected, StringComparison.Ordinal)))) throw Conversation.Conflict();
         var next = local with { Lines = [.. local.Lines, .. chat.Lines.Skip(first)] };
-        Append(provider, next, local.Lines.Length, copy, DateTimeOffset.UtcNow);
+        Append(provider, next, local.Lines.Length, copy, DateTimeOffset.UtcNow, nextOrdinal);
     }
 
-    private static void Append(NativeClient client, Conversation chat, int first, string copy, DateTimeOffset now)
+    private static void Append(NativeClient client, Conversation chat, int first, string copy, DateTimeOffset now, long? nextOrdinal)
     {
         if (chat.Lines[first].Role != "user") throw Conversation.Conflict();
         string stamp = now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
         using (var writer = new StreamWriter(copy, append: true))
         {
-            void Emit(string type, object payload) => writer.WriteLine(JsonSerializer.Serialize(new { timestamp = stamp, type, payload }));
+            // 新建的兼容日志仍用旧格式，已有分页日志必须延续本机序号。
+            void Emit(string type, object payload) => writer.WriteLine(nextOrdinal.HasValue
+                ? JsonSerializer.Serialize(new { timestamp = stamp, ordinal = nextOrdinal++, type, payload })
+                : JsonSerializer.Serialize(new { timestamp = stamp, type, payload }));
             if (first == 0)
                 Emit("session_meta", new
                 {
@@ -167,7 +182,7 @@ internal static class CodexLog
             if (turn is not null) Emit("event_msg", new { type = "task_complete", turn_id = turn, last_agent_message = chat.Lines[^1].Text });
         }
 
-        var check = Parse(client, new(chat.Id, chat.Title), copy);
+        var check = Parse(client, new(chat.Id, chat.Title), copy, out _);
         if (!check.Lines.SequenceEqual(chat.Lines)) throw Conversation.Invalid();
     }
 }

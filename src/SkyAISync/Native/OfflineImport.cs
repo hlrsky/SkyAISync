@@ -21,7 +21,7 @@ internal sealed class OfflineImport
     private readonly Func<NativeClient>? codexProvider;
     private NativeClient? linked;
     public string Backup { get; }
-    public ClientKind Kind => client.Kind;
+    public NativeClient Target => client;
 
     internal OfflineImport(NativeClient client, string backupRoot, Action ensureIdle, Func<NativeClient>? codexProvider = null)
     {
@@ -31,13 +31,29 @@ internal sealed class OfflineImport
         Backup = Path.Combine(backupRoot, $"{client.Kind}-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
     }
 
-    public static OfflineImport Create(NativeClient client) => new(client,
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SkyAISync", "Backups"),
-        () => CheckClient(client.Kind), () =>
+    public static OfflineImport Create(NativeClient client)
+    {
+        // 命令行程序单独更新，桌面应用的版本不能证明它的存储格式兼容。
+        if (client.IsGravityCli)
         {
-            CheckClient(ClientKind.Codex);
-            return new NativeClient(ClientKind.Codex, LocalScan.CodexHome, client.Project);
-        });
+            CheckClient(client.Kind);
+            using var agy = Process.Start(new ProcessStartInfo(NativeClient.AgyPath, "--version")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                CreateNoWindow = true
+            });
+            if (agy is null || !agy.WaitForExit(5000) || agy.ExitCode != 0 || agy.StandardOutput.ReadToEnd().Trim() != "1.6.4")
+                throw new InvalidDataException(UiText.Get("UnsupportedVersion"));
+        }
+        return new(client,
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SkyAISync", "Backups"),
+            () => CheckClient(client.Kind), () =>
+            {
+                CheckClient(ClientKind.Codex);
+                return new NativeClient(ClientKind.Codex, LocalScan.CodexHome, client.Project);
+            });
+    }
 
     // 已经过模型续答的 T3 线程还需更新它在本机持有的原生上下文，不能只更新侧栏。
     public NativeClient RequireCodex()
@@ -78,7 +94,7 @@ internal sealed class OfflineImport
     // Nightly 可能随构建更改存储结构，只放行双机往返实验已核对的具体版本。
     internal static bool SupportsVersion(ClientKind kind, string? version) => kind switch
     {
-        ClientKind.T3 => version is "0.1.18" or "0.1.19-nightly.20261227.6859",
+        ClientKind.T3 => version is "0.1.18" or "0.1.19-nightly.20261227.6859" or "0.1.19-nightly.20261227.6872",
         ClientKind.Codex => version == "26.1218.6710.0",
         ClientKind.Dsh => version == "0.3.0-rc.5",
         ClientKind.Antigravity => version == "2.43.1",
@@ -149,6 +165,7 @@ internal sealed class OfflineImport
     public bool Apply(Conversation incoming)
     {
         incoming.Validate(client.Project.Key, client.Kind);
+        client.CheckTarget(incoming);
         if (!Directory.Exists(client.Project.Folder)) throw new InvalidDataException(UiText.Get("MissingFolder"));
         ensureIdle();
         if (client.Kind != ClientKind.Dsh) CheckSidecars(client.Index);

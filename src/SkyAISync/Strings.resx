@@ -47,7 +47,8 @@
   <data name="PairCode" xml:space="preserve"><value>项目配对码</value></data>
   <data name="ConfirmBind" xml:space="preserve"><value>确认绑定</value></data>
   <data name="Open" xml:space="preserve"><value>打开 SkyAISync</value></data>
-  <data name="Exit" xml:space="preserve"><value>退出</value></data>
+  <data name="Exit" xml:space="preserve"><value>退出 SkyAISync</value></data>
+  <data name="CloseDialogFirst" xml:space="preserve"><value>请先完成当前操作并关闭对话框，再从托盘退出。</value></data>
   <data name="HttpsRoot" xml:space="preserve"><value>中转服务 API 根地址</value></data>
   <data name="OssEndpoint" xml:space="preserve"><value>OSS Endpoint</value></data>
   <data name="SaveError" xml:space="preserve"><value>无法保存本机配置，请检查目录权限和可用空间。</value></data>
@@ -92,13 +93,13 @@
   <data name="Folders" xml:space="preserve"><value>个目录</value></data>
   <data name="Related" xml:space="preserve"><value>条关联会话</value></data>
   <data name="T3Evidence" xml:space="preserve"><value>原生服务续答通过</value></data>
-  <data name="T3Detail" xml:space="preserve"><value>0.1.18 和指定 Nightly 构建已在两台电脑用模拟模型验证原 ID 续聊。</value></data>
+  <data name="T3Detail" xml:space="preserve"><value>0.1.18 与指定 Nightly 构建通过真实模型双向续聊，桌面侧栏待验。</value></data>
   <data name="CodexEvidence" xml:space="preserve"><value>命令行往返通过</value></data>
-  <data name="CodexDetail" xml:space="preserve"><value>CLI 0.180.0 已在两台电脑用模拟模型验证上下文，桌面侧栏待验。</value></data>
-  <data name="AgyEvidence" xml:space="preserve"><value>原生列表可识别</value></data>
-  <data name="AgyDetail" xml:space="preserve"><value>两台电脑上原生列表均识别了合成会话的 ID 和标题，正文和续答待验。</value></data>
-  <data name="DshEvidence" xml:space="preserve"><value>存储层往返通过</value></data>
-  <data name="DshDetail" xml:space="preserve"><value>0.3.0-rc.5 自带模块已在两台电脑还原并追加问答，模型续答待验。</value></data>
+  <data name="CodexDetail" xml:space="preserve"><value>CLI 0.180.0 通过真实模型双向续聊，桌面侧栏待验。</value></data>
+  <data name="AgyEvidence" xml:space="preserve"><value>命令行往返通过</value></data>
+  <data name="AgyDetail" xml:space="preserve"><value>agy 1.6.4 已用原 ID 双向续聊。桌面版使用独立索引，侧栏待验。</value></data>
+  <data name="DshEvidence" xml:space="preserve"><value>原生续答通过</value></data>
+  <data name="DshDetail" xml:space="preserve"><value>0.3.0-rc.5 自带命令行入口通过双机真实续聊，桌面侧栏待验。</value></data>
   <data name="Missing" xml:space="preserve"><value>未找到本地记录</value></data>
   <data name="BadFormat" xml:space="preserve"><value>会话格式待检查</value></data>
   <data name="Locked" xml:space="preserve"><value>数据库占用中</value></data>

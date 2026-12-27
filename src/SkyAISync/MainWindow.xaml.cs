@@ -17,6 +17,7 @@ public partial class MainWindow : Window
 {
     private readonly SettingsStore store;
     private readonly Forms.NotifyIcon tray;
+    private bool exiting;
     private readonly StartupRegistration startup = new(Environment.ProcessPath!);
     private StorageSettings? settings;
     private string? selectedFolder;
@@ -38,8 +39,11 @@ public partial class MainWindow : Window
             ContextMenuStrip = new Forms.ContextMenuStrip()
         };
         tray.ContextMenuStrip.Items.Add(UiText.Get("Open"), null, (_, _) => Restore());
-        tray.ContextMenuStrip.Items.Add(UiText.Get("Exit"), null, (_, _) => Close());
+        tray.ContextMenuStrip.Items.Add(UiText.Get("Exit"), null, (_, _) => ExitFromTray());
         tray.DoubleClick += (_, _) => Restore();
+        // 主窗口是否可见与通知图标无关，用户始终可以从托盘找到退出入口。
+        tray.Visible = true;
+        Application.Current.SessionEnding += OnSessionEnding;
         settings = store.Load();
         if (settings is null) EditStorage();
         else if (settings.Validate() is string error)
@@ -304,23 +308,48 @@ public partial class MainWindow : Window
 
     private void OnHide(object sender, RoutedEventArgs e) => HideToTray();
 
-    // 登录自启和手动收起共用一个托盘图标，关闭窗口仍正常退出。
+    // 登录自启时窗口尚未显示，不主动创建可见窗口。
     internal void HideToTray()
     {
-        tray.Visible = true;
         if (IsVisible) Hide();
     }
 
     internal void Restore()
     {
-        Show();
+        if (exiting) return;
+        if (!IsVisible) Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
-        tray.Visible = false;
+        OwnedWindows.OfType<Window>().LastOrDefault(w => w.IsVisible)?.Activate();
+    }
+
+    private void ExitFromTray()
+    {
+        // 模态窗口可能正在替换本地会话，不能绕过其关闭保护强行退出。
+        if (OwnedWindows.OfType<Window>().Any(w => w.IsVisible))
+        {
+            Restore();
+            tray.ShowBalloonTip(3500, "SkyAISync", UiText.Get("CloseDialogFirst"), Forms.ToolTipIcon.Info);
+            return;
+        }
+        exiting = true;
+        Application.Current.Shutdown();
+    }
+
+    private void OnSessionEnding(object sender, SessionEndingCancelEventArgs e) => exiting = true;
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (exiting || e.Cancel) return;
+        e.Cancel = true;
+        HideToTray();
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        Application.Current.SessionEnding -= OnSessionEnding;
+        tray.Visible = false;
         tray.ContextMenuStrip?.Dispose();
         tray.Icon?.Dispose();
         tray.Dispose();

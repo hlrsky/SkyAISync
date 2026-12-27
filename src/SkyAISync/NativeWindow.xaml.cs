@@ -36,7 +36,16 @@ public partial class NativeWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        await RunAsync(async () => ClientChoice.ItemsSource = await Task.Run(() => LocalScan.Run()));
+        await RunAsync(async () => ClientChoice.ItemsSource = await Task.Run(() =>
+        {
+            var rows = LocalScan.Run().ToList();
+            var desktop = rows.Single(row => row.Kind == ClientKind.Antigravity);
+            // 只有本机存在独立 CLI 索引时才增加选项，防止把命令行记录写入桌面索引。
+            var cli = desktop.Root + "-cli";
+            if (File.Exists(Path.Combine(cli, "conversation_summaries.db")))
+                rows.Add(desktop with { Name = "Antigravity CLI", Root = cli });
+            return rows;
+        }));
         if (!IsLoaded || ClientChoice.Items.Count == 0) return;
         ClientChoice.SelectedIndex = 0;
     }
@@ -47,7 +56,8 @@ public partial class NativeWindow : Window
         client = new NativeClient(row.Kind, row.Root, project);
         Code.Clear();
         incoming = null;
-        OpenHint.Text = UiText.Get(row.Kind is ClientKind.Antigravity or ClientKind.Dsh ? "ManualSidebar" : "DirectLink");
+        bool sidebar = row.Kind == ClientKind.Dsh || row.Kind == ClientKind.Antigravity && !client.IsGravityCli;
+        OpenHint.Text = UiText.Get(sidebar ? "ManualSidebar" : "DirectLink");
         await RunAsync(RefreshAsync);
     }
 
@@ -145,7 +155,7 @@ public partial class NativeWindow : Window
         if (client is null || incoming is not { } chat || !Review(chat, "ConfirmRestore")) return;
         await RunAsync(async () =>
         {
-            var edit = OfflineImport.Create(client);
+            var edit = await Task.Run(() => OfflineImport.Create(client));
             bool applied = await Task.Run(() => edit.Apply(chat));
             if (applied) lastImport = edit;
             Restore.IsEnabled = false;
@@ -206,7 +216,8 @@ public partial class NativeWindow : Window
         finally
         {
             Form.IsEnabled = true;
-            Undo.IsEnabled = lastImport is not null && lastImport.Kind == client?.Kind;
+            // 两个反重力入口共用同一客户端类型，撤销必须绑定到实际写入的索引。
+            Undo.IsEnabled = lastImport is not null && lastImport.Target == client;
             busy = false;
         }
     }

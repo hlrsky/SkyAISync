@@ -2,9 +2,24 @@
 
 [简体中文](DESIGN.md) · **English** · [User guide](README.en.md)
 
-## Scope of 0.2.0
+## Live model tests in 0.3.1
 
-The standalone app transfers one selected conversation between installations of the same client. Upload and import are manual. No plugins, worktrees or code transfers are required. The following results cover local isolation tests and transfers between two Windows PCs. All conversations were synthetic. Writes are restricted to the desktop versions shown. Unknown or updated versions block imports.
+Two Windows PCs used separate local credentials to access the same private OSS prefix. Each client ran with an isolated test profile. The two empty project roots had different paths and shared a pairing code. The test harness called the SkyAISync transfer and offline import code. A temporary encrypted connection carried the tools and transfer codes. Both PCs stayed powered on.
+
+A created a real chat with a random token. B imported it and asked for that token while adding its own. A imported the return and asked for B’s token. Neither question included the expected answer. All four clients kept the original ID, returned matching answer hashes in both directions and ignored repeat imports. Both project folders stayed empty.
+
+| Client | Verified entry point and scope |
+| --- | --- |
+| T3 Code | Native services 0.1.18 and 0.1.19-nightly.20261227.6872 with Codex. The earlier .6859 build is still supported |
+| Codex | CLI 0.180.0 with desktop 26.1218.6710.0 installed. Returning chats continue local paginated log ordinals. Gaps block writes |
+| Antigravity | agy 1.6.4 with desktop 2.43.1 installed. New trajectory databases use version 1. CLI workspace metadata is rebuilt locally. Desktop and CLI packages are separate |
+| DeepSeek Harness | Bundled headless entry point from desktop 0.3.0-rc.5, resumed by original session ID |
+
+The test did not import into everyday profiles or exercise each desktop sidebar. It covered text replies only. Tool state, attachments and multi-workspace relocation are outside this check. Regular imports still require closing affected clients and confirming the backup.
+
+## Synthetic sessions in 0.2.0
+
+The standalone app transfers one selected conversation between installations of the same client. Upload and import are manual. No plugins, worktrees or code transfers are required. The following results cover local isolation tests and transfers between two Windows PCs. The 0.2.0 tests used synthetic chats. Writes are restricted to the desktop versions shown. Unknown or updated versions block imports.
 
 | Client | Native evidence | Limits |
 | --- | --- | --- |
