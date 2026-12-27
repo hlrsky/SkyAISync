@@ -10,7 +10,7 @@
   <data name="HideToTray" xml:space="preserve"><value>收至托盘</value></data>
   <data name="Dismiss" xml:space="preserve"><value>关闭</value></data>
   <data name="Releases" xml:space="preserve"><value>前往发布页</value></data>
-  <data name="LocalNotice" xml:space="preserve"><value>仅在你确认后上传所选 AI 会话。项目文件由你自行管理。</value></data>
+  <data name="LocalNotice" xml:space="preserve"><value>只同步双方已勾选项目的 AI 会话，项目文件仍由 Git 或你自行管理。</value></data>
   <data name="SetupTitle" xml:space="preserve"><value>配置你的存储</value></data>
   <data name="SetupHint" xml:space="preserve"><value>SkyAISync 不提供存储空间或默认地址。请使用自己的服务或存储桶。</value></data>
   <data name="Provider" xml:space="preserve"><value>存储方式</value></data>
@@ -31,14 +31,14 @@
   <data name="CurrentVersion" xml:space="preserve"><value>当前版本</value></data>
   <data name="ClientDetails" xml:space="preserve"><value>兼容详情</value></data>
   <data name="AutoStart" xml:space="preserve"><value>开机自动启动</value></data>
-  <data name="AutoStartHint" xml:space="preserve"><value>登录 Windows 后在托盘运行，不自动上传会话。更改立即生效。</value></data>
+  <data name="AutoStartHint" xml:space="preserve"><value>登录 Windows 后在托盘运行，配对后自动同步。</value></data>
   <data name="StartupError" xml:space="preserve"><value>无法管理启动项，请检查当前用户权限或其他版本的启动项。</value></data>
   <data name="ProjectsTitle" xml:space="preserve"><value>项目与会话</value></data>
-  <data name="Bind" xml:space="preserve"><value>绑定项目</value></data>
-  <data name="ProjectHint" xml:space="preserve"><value>优先匹配 Git 远端，也可手动配对目录。项目文件由你自行管理。</value></data>
+  <data name="Bind" xml:space="preserve"><value>手动添加</value></data>
+  <data name="ProjectHint" xml:space="preserve"><value>找不到项目？手动选择项目根目录。没有 Git 远端时用项目码匹配。</value></data>
   <data name="Unbind" xml:space="preserve"><value>解除绑定</value></data>
-  <data name="CopyCode" xml:space="preserve"><value>复制配对码</value></data>
-  <data name="CheckSessions" xml:space="preserve"><value>核对会话</value></data>
+  <data name="CopyCode" xml:space="preserve"><value>项目码</value></data>
+  <data name="CheckSessions" xml:space="preserve"><value>查看统计</value></data>
   <data name="Rescan" xml:space="preserve"><value>重新检测</value></data>
   <data name="All" xml:space="preserve"><value>全部记录</value></data>
   <data name="Clients" xml:space="preserve"><value>本机客户端</value></data>
@@ -54,11 +54,11 @@
   <data name="SaveError" xml:space="preserve"><value>无法保存本机配置，请检查目录权限和可用空间。</value></data>
   <data name="NotSaved" xml:space="preserve"><value>未保存</value></data>
   <data name="StorageSaved" xml:space="preserve"><value>{0}  ·  已保存</value></data>
-  <data name="NoProjects" xml:space="preserve"><value>尚未绑定项目</value></data>
-  <data name="ProjectCount" xml:space="preserve"><value>已绑定 {0} 个项目</value></data>
+  <data name="NoProjects" xml:space="preserve"><value>暂未识别项目</value></data>
+  <data name="ProjectCount" xml:space="preserve"><value>项目  ·  {0}</value></data>
   <data name="SelectFolder" xml:space="preserve"><value>选择项目根目录</value></data>
   <data name="AlreadyBound" xml:space="preserve"><value>此目录已经绑定。</value></data>
-  <data name="UnbindConfirm" xml:space="preserve"><value>仅移除本机映射，不删除项目文件或会话。</value></data>
+  <data name="UnbindConfirm" xml:space="preserve"><value>移除手动映射并停止同步该项目。自动发现的仓库仍会列出。项目文件和会话将保留。</value></data>
   <data name="CodeCopied" xml:space="preserve"><value>已复制配对码，可在另一台电脑绑定项目时粘贴</value></data>
   <data name="ClipboardBusy" xml:space="preserve"><value>剪贴板忙，请重试</value></data>
   <data name="AllLocal" xml:space="preserve"><value>本机全部记录</value></data>
@@ -82,7 +82,7 @@
   <data name="InvalidBucket" xml:space="preserve"><value>Bucket 名称需为 3 至 63 位小写字母、数字或连字符，首尾不能是连字符。</value></data>
   <data name="InvalidPrefix" xml:space="preserve"><value>对象前缀请使用相对目录，多级目录用 / 分隔。</value></data>
   <data name="InvalidAuth" xml:space="preserve"><value>更新授权格式无效，请检查环境变量。</value></data>
-  <data name="NoRelease" xml:space="preserve"><value>未找到可访问的正式版。请确认仓库权限或登录 GitHub 查看发布页。</value></data>
+  <data name="NoRelease" xml:space="preserve"><value>暂时无法获取发布信息，请稍后重试或查看发布页。</value></data>
   <data name="NewVersion" xml:space="preserve"><value>发现新版本 v{0}，可前往发布页下载更新。</value></data>
   <data name="Latest" xml:space="preserve"><value>当前已是最新版本。</value></data>
   <data name="Offline" xml:space="preserve"><value>暂时无法连接更新服务，请稍后重试。</value></data>
@@ -158,4 +158,40 @@
   <data name="CliLogin" xml:space="preserve"><value>使用本机阿里云 CLI 的 OAuth 登录</value></data>
   <data name="CliHint" xml:space="preserve"><value>使用当前 OAuth 配置自动续期。未勾选时使用 OSS 环境变量。</value></data>
   <data name="CliError" xml:space="preserve"><value>无法取得临时凭据。请核对本机阿里云 CLI 和当前 OAuth 登录状态。</value></data>
+  <data name="AutoSync" xml:space="preserve"><value>自动同步</value></data>
+  <data name="SyncOn" xml:space="preserve"><value>自动同步已开启</value></data>
+  <data name="SyncOff" xml:space="preserve"><value>自动同步已暂停</value></data>
+  <data name="RunNow" xml:space="preserve"><value>立即同步</value></data>
+  <data name="FilterProjects" xml:space="preserve"><value>按项目名或路径筛选</value></data>
+  <data name="Search" xml:space="preserve"><value>搜索</value></data>
+  <data name="IncludeProject" xml:space="preserve"><value>允许此项目自动同步。两台电脑都勾选才会传输。</value></data>
+  <data name="PairDevice" xml:space="preserve"><value>配对电脑</value></data>
+  <data name="ManagePair" xml:space="preserve"><value>管理同步</value></data>
+  <data name="SyncIntro" xml:space="preserve"><value>已自动识别 Git 项目。勾选要同步的项目，两台电脑配对一次即可。</value></data>
+  <data name="SyncReady" xml:space="preserve"><value>等待下一次检查。</value></data>
+  <data name="PausedHint" xml:space="preserve"><value>恢复后继续检查已勾选项目的会话。</value></data>
+  <data name="ScopeChanged" xml:space="preserve"><value>项目范围已保存，下次同步自动生效。</value></data>
+  <data name="Discovering" xml:space="preserve"><value>正在从本机客户端识别 Git 项目…</value></data>
+  <data name="SyncRunning" xml:space="preserve"><value>正在核对两台电脑的项目和会话，请等待完成后再关机。</value></data>
+  <data name="SyncCounts" xml:space="preserve"><value>{0:HH:mm:ss}  ·  匹配 {1} 个项目  ·  本轮上传 {2}，导入 {3}</value></data>
+  <data name="SyncProblems" xml:space="preserve"><value>等待 {0}，分歧 {1}，失败 {2}。请退出占用的客户端，分歧会保留两份。{3}</value></data>
+  <data name="SyncRetry" xml:space="preserve"><value>本轮未完成，请检查网络和存储授权。稍后会自动重试。</value></data>
+  <data name="AwaitPeer" xml:space="preserve"><value>等待另一台电脑加入。请确认两端存储位置相同，并使用同一个设备配对码。</value></data>
+  <data name="NoCommon" xml:space="preserve"><value>设备已配对。暂未找到两端都勾选的同一项目，请检查 Git 远端或手动添加目录。</value></data>
+  <data name="PairHelp" xml:space="preserve"><value>两台电脑使用同一存储。配对后每分钟检查一次双方勾选的项目，自动加密上传并在客户端退出后备份、导入。新增的同远端项目默认参与。</value></data>
+  <data name="CreatePair" xml:space="preserve"><value>第一台电脑 · 开启并复制设备配对码</value></data>
+  <data name="JoinHint" xml:space="preserve"><value>第二台电脑 · 粘贴设备配对码</value></data>
+  <data name="JoinPair" xml:space="preserve"><value>加入并开启</value></data>
+  <data name="EnableSync" xml:space="preserve"><value>启用自动同步</value></data>
+  <data name="CopyInvite" xml:space="preserve"><value>复制设备配对码</value></data>
+  <data name="Disconnect" xml:space="preserve"><value>解除配对</value></data>
+  <data name="IncludePast" xml:space="preserve"><value>包括以前的全部可用会话</value></data>
+  <data name="HistoryScope" xml:space="preserve"><value>取消勾选后只上传此后新增或更新过的会话，包含完整上下文。配对码能解密会话，请私下传递。</value></data>
+  <data name="InviteCopied" xml:space="preserve"><value>设备配对码已复制。在第二台电脑上选择“配对电脑”，粘贴后加入。请勿公开此码。</value></data>
+  <data name="InvalidInvite" xml:space="preserve"><value>设备配对码无效，请从第一台电脑重新复制。</value></data>
+  <data name="PairLocked" xml:space="preserve"><value>设备密钥或密文无法验证，请核对当前 Windows 用户和存储配置。</value></data>
+  <data name="PairUsed" xml:space="preserve"><value>配对位置已被其他设备使用。请在两台电脑解除配对后重新配对。</value></data>
+  <data name="DisconnectHint" xml:space="preserve"><value>移除本机密钥并停止自动同步。不会清除云端密文、另一台电脑的密钥或本机会话。重新配对时请在两端使用新码。</value></data>
+  <data name="ChangeStorage" xml:space="preserve"><value>更换存储会解除本机自动配对。请确认要更换，随后需重新配对。</value></data>
+  <data name="SkippedHistory" xml:space="preserve"><value>  ·  跳过未完成或不兼容的记录 {0} 条</value></data>
 </root>

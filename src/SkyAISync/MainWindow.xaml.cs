@@ -59,7 +59,11 @@ public partial class MainWindow : Window
     private void OnFirstShow(object sender, RoutedEventArgs e)
     {
         Loaded -= OnFirstShow;
-        if (Dashboard.Visibility == Visibility.Visible) _ = ScanAsync();
+        if (Dashboard.Visibility == Visibility.Visible)
+        {
+            _ = ScanAsync();
+            if (settings?.Pair?.Enabled != true) _ = StartCycle();
+        }
     }
 
     private void ReadStartup(bool failed = false)
@@ -125,12 +129,23 @@ public partial class MainWindow : Window
         var next = Oss.IsChecked == true
             ? new StorageSettings(StorageKind.Oss, address, Bucket.Text.Trim(), Prefix.Text.Trim().TrimEnd('/'))
             : new StorageSettings(StorageKind.Https, address);
-        next = next with { Projects = Bindings, UseAliyunCli = next.Kind == StorageKind.Oss && UseCli.IsChecked == true };
+        bool same = settings is not null && settings.Kind == next.Kind && settings.Endpoint == next.Endpoint &&
+            settings.Bucket == next.Bucket && settings.Prefix == next.Prefix;
+        // 切换存储不能把自动授权带入另一个桶或服务。
+        next = next with
+        {
+            Projects = Bindings,
+            UseAliyunCli = next.Kind == StorageKind.Oss && UseCli.IsChecked == true,
+            Pair = same ? settings?.Pair : null,
+            Excluded = settings?.Excluded ?? []
+        };
         if (next.Validate() is string error)
         {
             StorageMessage.Text = error;
             return;
         }
+        if (!same && settings?.Pair is not null && MessageBox.Show(this, UiText.Get("ChangeStorage"),
+            UiText.Get("AutoSync"), MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
         if (TrySave(next)) ShowDashboard();
     }
 
@@ -139,6 +154,8 @@ public partial class MainWindow : Window
         try
         {
             store.Save(next);
+            cycleStop?.Cancel();
+            automatic = null;
             settings = next;
             return true;
         }
@@ -155,15 +172,10 @@ public partial class MainWindow : Window
         StorageLabel.Text = UiText.Get("StorageSaved", settings.Label);
         Setup.Visibility = Visibility.Collapsed;
         Dashboard.Visibility = Visibility.Visible;
+        ShowSync();
         ShowProjects();
         Scroll.ScrollToTop();
         if (IsLoaded) _ = ScanAsync();
-    }
-
-    private void ShowProjects()
-    {
-        Projects.ItemsSource = Bindings;
-        ProjectTitle.Text = Bindings.Length == 0 ? UiText.Get("NoProjects") : UiText.Get("ProjectCount", Bindings.Length);
     }
 
     private async void OnBind(object sender, RoutedEventArgs e)
@@ -190,10 +202,14 @@ public partial class MainWindow : Window
 
     private async void OnUnbind(object sender, RoutedEventArgs e)
     {
-        if (settings is null || ((Button)sender).DataContext is not ProjectBinding project) return;
+        if (settings is null || ((Button)sender).DataContext is not ProjectRow { Project: var project }) return;
         var confirm = MessageBox.Show(this, $"{UiText.Get("UnbindConfirm")}\n\n{project.Folder}",
             UiText.Get("Unbind"), MessageBoxButton.OKCancel, MessageBoxImage.Question);
-        if (confirm == MessageBoxResult.OK && TrySave(settings with { Projects = Bindings.Except([project]).ToArray() }))
+        if (confirm == MessageBoxResult.OK && TrySave(settings with
+        {
+            Projects = Bindings.Except([project]).ToArray(),
+            Excluded = settings.Excluded.Append(project.Key).Distinct().ToArray()
+        }))
         {
             ShowProjects();
             if (selectedFolder == project.Folder)
@@ -206,7 +222,7 @@ public partial class MainWindow : Window
 
     private void OnCopyKey(object sender, RoutedEventArgs e)
     {
-        if (((Button)sender).DataContext is not ProjectBinding project) return;
+        if (((Button)sender).DataContext is not ProjectRow { Project: var project }) return;
         try
         {
             Clipboard.SetText(project.Key.ToString());
@@ -220,15 +236,22 @@ public partial class MainWindow : Window
 
     private async void OnNative(object sender, RoutedEventArgs e)
     {
-        if (settings is null || ((Button)sender).DataContext is not ProjectBinding project) return;
-        var window = new NativeWindow(settings, project) { Owner = this };
-        window.ShowDialog();
+        if (settings is null || ((Button)sender).DataContext is not ProjectRow { Project: var project }) return;
+        // 手动导入和后台写入不能同时操作同一个客户端。
+        await SuspendSyncAsync();
+        try
+        {
+            if (exiting) return;
+            var window = new NativeWindow(settings, project) { Owner = this };
+            window.ShowDialog();
+        }
+        finally { ResumeSync(); }
         await ScanAsync();
     }
 
     private async void OnProjectScan(object sender, RoutedEventArgs e)
     {
-        if (((Button)sender).DataContext is not ProjectBinding project) return;
+        if (((Button)sender).DataContext is not ProjectRow { Project: var project }) return;
         selectedFolder = project.Folder;
         await ScanAsync();
         Scroll.ScrollToBottom();
@@ -291,7 +314,7 @@ public partial class MainWindow : Window
 
     private void OnSettings(object sender, RoutedEventArgs e) => EditStorage();
     private void OnCancelSettings(object sender, RoutedEventArgs e) => ShowDashboard();
-    private async void OnScan(object sender, RoutedEventArgs e) => await ScanAsync();
+    private async void OnScan(object sender, RoutedEventArgs e) => await Task.WhenAll(ScanAsync(), StartCycle());
     private void OnDismissUpdate(object sender, RoutedEventArgs e)
     {
         UpdatePanel.Visibility = Visibility.Collapsed;
@@ -323,8 +346,9 @@ public partial class MainWindow : Window
         OwnedWindows.OfType<Window>().LastOrDefault(w => w.IsVisible)?.Activate();
     }
 
-    private void ExitFromTray()
+    private async void ExitFromTray()
     {
+        if (exiting) return;
         // 模态窗口可能正在替换本地会话，不能绕过其关闭保护强行退出。
         if (OwnedWindows.OfType<Window>().Any(w => w.IsVisible))
         {
@@ -333,6 +357,7 @@ public partial class MainWindow : Window
             return;
         }
         exiting = true;
+        await SuspendSyncAsync();
         Application.Current.Shutdown();
     }
 
@@ -348,6 +373,8 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        timer.Stop();
+        cycleStop?.Cancel();
         Application.Current.SessionEnding -= OnSessionEnding;
         tray.Visible = false;
         tray.ContextMenuStrip?.Dispose();

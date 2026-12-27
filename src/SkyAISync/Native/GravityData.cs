@@ -163,9 +163,9 @@ internal sealed record GravityData(JsonElement[][][] Tables)
     private static (string Project, string Workspace, string Uri) LocalWorkspace(SqliteConnection index, NativeClient client)
     {
         // 只接受本机已经登记的唯一项目，禁止沿用来源电脑的工作区或原始摘要。
-        using var query = index.Query("""
+        using var query = index.Query($"""
             SELECT project_id,workspace_uris,json_extract(workspace_uris,'$[0]') FROM conversation_summaries
-            WHERE json_array_length(workspace_uris)=1 AND project_id<>'' AND app_data_dir=@p0
+            WHERE {ProjectIndex.OneWorkspace} AND project_id<>'' AND app_data_dir=@p0
             """, client.GravityApp);
         using var rows = query.ExecuteReader();
         (string Project, string Workspace, string Uri)? target = null;

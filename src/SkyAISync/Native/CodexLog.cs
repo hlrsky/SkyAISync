@@ -8,7 +8,7 @@ namespace SkyAISync;
 
 internal static class CodexLog
 {
-    private static string FileFor(NativeClient client, SessionEntry entry)
+    internal static string FileFor(NativeClient client, SessionEntry entry)
     {
         string local = ProjectIndex.WindowsPath(entry.File ?? "");
         if (!Path.IsPathFullyQualified(local)) throw Conversation.Invalid();

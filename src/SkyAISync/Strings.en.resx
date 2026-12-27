@@ -10,7 +10,7 @@
   <data name="HideToTray" xml:space="preserve"><value>Hide to tray</value></data>
   <data name="Dismiss" xml:space="preserve"><value>Close</value></data>
   <data name="Releases" xml:space="preserve"><value>View releases</value></data>
-  <data name="LocalNotice" xml:space="preserve"><value>Only chats you confirm are uploaded. You manage your project files separately.</value></data>
+  <data name="LocalNotice" xml:space="preserve"><value>Only AI chats in projects selected on both PCs sync. Manage files separately with Git or your usual tools.</value></data>
   <data name="SetupTitle" xml:space="preserve"><value>Set up your storage</value></data>
   <data name="SetupHint" xml:space="preserve"><value>Bring your own server or bucket. SkyAISync provides no storage or default endpoint.</value></data>
   <data name="Provider" xml:space="preserve"><value>Storage provider</value></data>
@@ -31,14 +31,14 @@
   <data name="CurrentVersion" xml:space="preserve"><value>Current version</value></data>
   <data name="ClientDetails" xml:space="preserve"><value>Details</value></data>
   <data name="AutoStart" xml:space="preserve"><value>Start with Windows</value></data>
-  <data name="AutoStartHint" xml:space="preserve"><value>Run in the system tray at sign-in. Chats are never uploaded automatically. Changes apply immediately.</value></data>
+  <data name="AutoStartHint" xml:space="preserve"><value>Run in the system tray at sign-in. Paired PCs sync automatically.</value></data>
   <data name="StartupError" xml:space="preserve"><value>Check your permissions or an existing startup entry for another copy of the app.</value></data>
   <data name="ProjectsTitle" xml:space="preserve"><value>Projects and sessions</value></data>
-  <data name="Bind" xml:space="preserve"><value>Link project</value></data>
-  <data name="ProjectHint" xml:space="preserve"><value>Match by Git remote or pair folders manually. You manage the project files.</value></data>
+  <data name="Bind" xml:space="preserve"><value>Add folder</value></data>
+  <data name="ProjectHint" xml:space="preserve"><value>Missing a project? Choose its root folder. Without a Git remote, use a project code.</value></data>
   <data name="Unbind" xml:space="preserve"><value>Unlink</value></data>
-  <data name="CopyCode" xml:space="preserve"><value>Copy code</value></data>
-  <data name="CheckSessions" xml:space="preserve"><value>Check sessions</value></data>
+  <data name="CopyCode" xml:space="preserve"><value>Project code</value></data>
+  <data name="CheckSessions" xml:space="preserve"><value>Counts</value></data>
   <data name="Rescan" xml:space="preserve"><value>Rescan</value></data>
   <data name="All" xml:space="preserve"><value>Show all</value></data>
   <data name="Clients" xml:space="preserve"><value>Local clients</value></data>
@@ -54,11 +54,11 @@
   <data name="SaveError" xml:space="preserve"><value>Could not save settings. Check folder permissions and free space.</value></data>
   <data name="NotSaved" xml:space="preserve"><value>Not saved</value></data>
   <data name="StorageSaved" xml:space="preserve"><value>{0}  ·  Saved</value></data>
-  <data name="NoProjects" xml:space="preserve"><value>No linked projects</value></data>
-  <data name="ProjectCount" xml:space="preserve"><value>Linked projects  ·  {0}</value></data>
+  <data name="NoProjects" xml:space="preserve"><value>No projects detected</value></data>
+  <data name="ProjectCount" xml:space="preserve"><value>Projects  ·  {0}</value></data>
   <data name="SelectFolder" xml:space="preserve"><value>Select the project root folder</value></data>
   <data name="AlreadyBound" xml:space="preserve"><value>This folder is already linked.</value></data>
-  <data name="UnbindConfirm" xml:space="preserve"><value>Remove the link on this PC? Project files and chats will stay where they are.</value></data>
+  <data name="UnbindConfirm" xml:space="preserve"><value>Remove the mapping and stop syncing this project? Detected repositories stay listed. Files and chats will be kept.</value></data>
   <data name="CodeCopied" xml:space="preserve"><value>Code copied. Paste it when linking the project on your other PC.</value></data>
   <data name="ClipboardBusy" xml:space="preserve"><value>Clipboard busy. Try again.</value></data>
   <data name="AllLocal" xml:space="preserve"><value>All local records</value></data>
@@ -82,7 +82,7 @@
   <data name="InvalidBucket" xml:space="preserve"><value>Use 3–63 lowercase letters, digits or hyphens. Do not start or end with a hyphen.</value></data>
   <data name="InvalidPrefix" xml:space="preserve"><value>Enter a relative prefix with / between folders.</value></data>
   <data name="InvalidAuth" xml:space="preserve"><value>Invalid update token format. Check the environment variable.</value></data>
-  <data name="NoRelease" xml:space="preserve"><value>No accessible release. Check repository permissions or sign in to GitHub to view releases.</value></data>
+  <data name="NoRelease" xml:space="preserve"><value>Release information is unavailable. Try again later or visit Releases.</value></data>
   <data name="NewVersion" xml:space="preserve"><value>Version {0} is available. Download it from the releases page.</value></data>
   <data name="Latest" xml:space="preserve"><value>You are up to date.</value></data>
   <data name="Offline" xml:space="preserve"><value>Cannot reach the update service. Try again later.</value></data>
@@ -158,4 +158,40 @@
   <data name="CliLogin" xml:space="preserve"><value>Use the local Alibaba Cloud CLI OAuth login</value></data>
   <data name="CliHint" xml:space="preserve"><value>Refresh the current OAuth profile automatically. Leave unchecked to use OSS environment variables.</value></data>
   <data name="CliError" xml:space="preserve"><value>Could not obtain temporary credentials. Check your Alibaba Cloud CLI installation and current OAuth login.</value></data>
+  <data name="AutoSync" xml:space="preserve"><value>Automatic sync</value></data>
+  <data name="SyncOn" xml:space="preserve"><value>Automatic sync is on</value></data>
+  <data name="SyncOff" xml:space="preserve"><value>Automatic sync paused</value></data>
+  <data name="RunNow" xml:space="preserve"><value>Sync now</value></data>
+  <data name="FilterProjects" xml:space="preserve"><value>Filter by project name or folder</value></data>
+  <data name="Search" xml:space="preserve"><value>Search</value></data>
+  <data name="IncludeProject" xml:space="preserve"><value>Allow automatic sync for this project. Select it on both PCs to transfer chats.</value></data>
+  <data name="PairDevice" xml:space="preserve"><value>Pair PCs</value></data>
+  <data name="ManagePair" xml:space="preserve"><value>Manage sync</value></data>
+  <data name="SyncIntro" xml:space="preserve"><value>Git projects are detected automatically. Select projects and pair your PCs once.</value></data>
+  <data name="SyncReady" xml:space="preserve"><value>Waiting for the next check.</value></data>
+  <data name="PausedHint" xml:space="preserve"><value>Resume to check selected projects again.</value></data>
+  <data name="ScopeChanged" xml:space="preserve"><value>Project selection saved for the next sync.</value></data>
+  <data name="Discovering" xml:space="preserve"><value>Detecting Git projects in local clients…</value></data>
+  <data name="SyncRunning" xml:space="preserve"><value>Checking projects and chats on both PCs. Wait for completion before shutting down.</value></data>
+  <data name="SyncCounts" xml:space="preserve"><value>{0:HH:mm:ss}  ·  {1} matched projects  ·  {2} uploaded, {3} imported this run</value></data>
+  <data name="SyncProblems" xml:space="preserve"><value>Waiting {0}, conflicts {1}, failed {2}. Close busy clients. Conflicting copies stay separate. {3}</value></data>
+  <data name="SyncRetry" xml:space="preserve"><value>Sync incomplete. Check network and storage access. A retry is scheduled.</value></data>
+  <data name="AwaitPeer" xml:space="preserve"><value>Waiting for the other PC. Use the same storage location and device code on both PCs.</value></data>
+  <data name="NoCommon" xml:space="preserve"><value>Paired. No shared projects selected. Check Git remotes or add a folder manually.</value></data>
+  <data name="PairHelp" xml:space="preserve"><value>Use the same storage on both PCs. Every minute, selected projects sync with encryption. Import waits for clients to close and creates backups. New matching repositories are included by default.</value></data>
+  <data name="CreatePair" xml:space="preserve"><value>First PC · Enable and copy device code</value></data>
+  <data name="JoinHint" xml:space="preserve"><value>Second PC · Paste the device code</value></data>
+  <data name="JoinPair" xml:space="preserve"><value>Join and enable</value></data>
+  <data name="EnableSync" xml:space="preserve"><value>Enable automatic sync</value></data>
+  <data name="CopyInvite" xml:space="preserve"><value>Copy device code</value></data>
+  <data name="Disconnect" xml:space="preserve"><value>Unpair</value></data>
+  <data name="IncludePast" xml:space="preserve"><value>Include all eligible past chats</value></data>
+  <data name="HistoryScope" xml:space="preserve"><value>Clear this to upload only new or updated chats with their prior context. Share the device code privately. It unlocks your chats.</value></data>
+  <data name="InviteCopied" xml:space="preserve"><value>Device code copied. Select Pair PCs on the second computer, paste the code and join. Keep it private.</value></data>
+  <data name="InvalidInvite" xml:space="preserve"><value>Invalid device code. Copy it again from the first PC.</value></data>
+  <data name="PairLocked" xml:space="preserve"><value>Cannot verify the key or encrypted data. Check your Windows account and storage settings.</value></data>
+  <data name="PairUsed" xml:space="preserve"><value>Another device uses this pairing. Unpair both PCs and create a new pair.</value></data>
+  <data name="DisconnectHint" xml:space="preserve"><value>Remove the local key and stop syncing? Remote data, the other PC’s key and local chats will remain. Pair both PCs with a new code next time.</value></data>
+  <data name="ChangeStorage" xml:space="preserve"><value>Changing storage unpairs this PC. Continue and pair again later?</value></data>
+  <data name="SkippedHistory" xml:space="preserve"><value>  ·  {0} incomplete or unsupported records skipped</value></data>
 </root>

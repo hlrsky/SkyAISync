@@ -12,6 +12,9 @@ internal enum StorageKind { Https, Oss }
 internal sealed record StorageSettings(StorageKind Kind, string Endpoint, string Bucket = "", string Prefix = "")
 {
     public ProjectBinding[] Projects { get; init; } = [];
+    // 旧配置默认未配对，保存存储地址本身不授权读取和同步历史会话。
+    public SyncPair? Pair { get; init; }
+    public Guid[] Excluded { get; init; } = [];
     // 授权来源仅在本机选择；程序不会把 CLI 配置或凭据写入此文件。
     public bool UseAliyunCli { get; init; }
     [System.Text.Json.Serialization.JsonIgnore]
@@ -28,7 +31,7 @@ internal sealed record StorageSettings(StorageKind Kind, string Endpoint, string
     {
         if (!Enum.IsDefined(Kind))
             return UiText.Get("ChooseStorage");
-        if (Projects is null || Projects.Any(p => p is null || p.Key == Guid.Empty ||
+        if (Excluded is null || Projects is null || Projects.Any(p => p is null || p.Key == Guid.Empty ||
             string.IsNullOrWhiteSpace(p.Folder) || !Path.IsPathFullyQualified(p.Folder) || p.Folder.Contains('\0')) ||
             Projects.DistinctBy(p => p.Key).Count() != Projects.Length ||
             Projects.DistinctBy(p => p.Folder, StringComparer.OrdinalIgnoreCase).Count() != Projects.Length)

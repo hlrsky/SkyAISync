@@ -9,7 +9,7 @@ using Microsoft.Data.Sqlite;
 
 namespace SkyAISync;
 
-internal sealed record SessionEntry(string Id, string Title, string? File = null)
+internal sealed record SessionEntry(string Id, string Title, string? File = null, string? Updated = null)
 {
     // 命令行创建的会话可能没有标题，仍可通过完整 ID 定位。
     public string Display => string.IsNullOrWhiteSpace(Title) ? Id : $"{Title}  ·  {Id}";
@@ -152,15 +152,15 @@ internal sealed record NativeClient(ClientKind Kind, string Root, ProjectBinding
         string sql = Kind switch
         {
             ClientKind.T3 => """
-                SELECT t.thread_id,t.title,p.workspace_root,NULL FROM orchestration_v2_projection_threads t
+                SELECT t.thread_id,t.title,p.workspace_root,NULL,t.updated_at FROM orchestration_v2_projection_threads t
                 JOIN projection_projects p ON p.project_id=t.project_id
                 WHERE t.deleted_at IS NULL AND p.deleted_at IS NULL AND t.archived_at IS NULL
                   AND json_extract(t.payload_json,'$.worktreePath') IS NULL ORDER BY t.updated_at DESC
                 """,
             ClientKind.Codex => "SELECT id,coalesce(nullif(name,''),title),cwd,rollout_path FROM threads WHERE archived=0 ORDER BY updated_at DESC",
-            ClientKind.Antigravity => """
-                SELECT conversation_id,title,json_extract(workspace_uris,'$[0]'),NULL FROM conversation_summaries
-                WHERE json_array_length(workspace_uris)=1 AND app_data_dir=@p0 AND parent_conversation_id=''
+            ClientKind.Antigravity => $"""
+                SELECT conversation_id,title,json_extract(workspace_uris,'$[0]'),NULL,last_modified_time FROM conversation_summaries
+                WHERE {ProjectIndex.OneWorkspace} AND app_data_dir=@p0 AND parent_conversation_id=''
                 ORDER BY last_modified_time DESC
                 """,
             _ => throw Conversation.Invalid()
@@ -175,7 +175,8 @@ internal sealed record NativeClient(ClientKind Kind, string Root, ProjectBinding
             string id = rows.GetString(0);
             if (!Conversation.ValidId(Kind, id)) continue;
             string title = rows.GetString(1).ReplaceLineEndings(" ").Trim();
-            entries.Add(new(id, title[..Math.Min(title.Length, 240)], rows.IsDBNull(3) ? null : rows.GetString(3)));
+            entries.Add(new(id, title[..Math.Min(title.Length, 240)], rows.IsDBNull(3) ? null : rows.GetString(3),
+                rows.FieldCount > 4 && !rows.IsDBNull(4) ? rows.GetString(4) : null));
         }
         return entries;
     }
@@ -184,6 +185,12 @@ internal sealed record NativeClient(ClientKind Kind, string Root, ProjectBinding
     {
         // 点击时重新按项目核对，避免列表刷新前会话已移动或被删除。
         var entry = Sessions().SingleOrDefault(x => x.Id == id) ?? throw Conversation.Invalid();
+        return ReadEntry(entry);
+    }
+
+    // 同一轮扫描复用已经按项目过滤的索引行。真正导入时仍会重新核对。
+    internal Conversation ReadEntry(SessionEntry entry)
+    {
         var chat = Kind switch
         {
             ClientKind.Codex => CodexLog.Read(this, entry),

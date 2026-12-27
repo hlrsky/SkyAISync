@@ -6,6 +6,13 @@ namespace SkyAISync;
 
 internal static class ProjectIndex
 {
+    // 部分旧记录的工作区字段为空或损坏。CASE 先验格式，避免单行错误中止整份索引。
+    internal const string OneWorkspace = """
+        CASE WHEN json_valid(workspace_uris) THEN
+            json_array_length(workspace_uris)=1 AND json_type(workspace_uris,'$[0]')='text'
+        ELSE 0 END
+        """;
+
     // 只投影路径字段。多工作区对话不自动归入任何一个项目，避免跨项目混入记录。
     public static int Count(ClientKind kind, string root, string? project)
     {
@@ -20,9 +27,9 @@ internal static class ProjectIndex
                 WHERE t.deleted_at IS NULL AND p.deleted_at IS NULL
                 """),
             ClientKind.Codex => ("state_5.sqlite", "SELECT cwd FROM threads WHERE archived = 0"),
-            ClientKind.Antigravity => ("conversation_summaries.db", """
+            ClientKind.Antigravity => ("conversation_summaries.db", $"""
                 SELECT json_extract(workspace_uris, '$[0]') FROM conversation_summaries
-                WHERE json_array_length(workspace_uris) = 1
+                WHERE {OneWorkspace}
                 """),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
@@ -42,18 +49,20 @@ internal static class ProjectIndex
         return count;
     }
 
-    internal static bool Matches(string cwd, string project)
+    internal static string? Folder(string cwd)
     {
         // Antigravity 使用文件 URI，Codex 在 Windows 上可能带扩展路径前缀。
         if (cwd.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
         {
-            if (!Uri.TryCreate(cwd, UriKind.Absolute, out var uri) || !uri.IsFile) return false;
+            if (!Uri.TryCreate(cwd, UriKind.Absolute, out var uri) || !uri.IsFile) return null;
             cwd = uri.LocalPath;
             if (cwd.Length > 3 && cwd[0] is '/' or '\\' && cwd[2] == ':') cwd = cwd[1..];
         }
-        return string.Equals(Path.TrimEndingDirectorySeparator(WindowsPath(cwd).Replace('/', '\\')),
-            Path.TrimEndingDirectorySeparator(project), StringComparison.OrdinalIgnoreCase);
+        return Path.TrimEndingDirectorySeparator(WindowsPath(cwd).Replace('/', '\\'));
     }
+
+    internal static bool Matches(string cwd, string project) => string.Equals(Folder(cwd),
+        Path.TrimEndingDirectorySeparator(project), StringComparison.OrdinalIgnoreCase);
 
     // Codex 原生进程续聊后会把目录和日志路径都改成带扩展前缀的形式。
     internal static string WindowsPath(string path)

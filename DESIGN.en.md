@@ -2,6 +2,13 @@
 
 [简体中文](DESIGN.md) · **English** · [User guide](README.en.md)
 
+## Automatic sync in 0.4.0
+
+- A single tray job checks every minute. Discovery uses registered project paths and DSH session headers. Only unique Git roots on fixed local disks are auto-matched. Explicit mappings take precedence. Ambiguous, unselected and unmatched projects stay out of automatic transfers.
+- A random pair secret is protected locally by Windows DPAPI for the current user and storage location. Each PC writes its own authenticated, encrypted catalog. The catalogs contain project identifiers, native IDs, content digests and packet keys. No bucket listing is required.
+- Initial sync includes eligible history by default. Each upload is read back before publication. Local file length and modification time or native timestamps help skip unchanged records. A changed conversation creates a new full snapshot. Imports compare the common prefix and extend the original ID. Old encrypted objects are retained. Avoid deleting active catalogs or referenced snapshots.
+- The existing version, backup and idle checks apply to automatic imports. Manual imports suspend the background task. Connectivity and busy-client failures retry. Diverging histories remain separate. Unpairing deletes the local key only. It cannot revoke another device’s key or remove previously transferred data.
+
 ## Live model tests in 0.3.1
 
 Two Windows PCs used separate local credentials to access the same private OSS prefix. Each client ran with an isolated test profile. The two empty project roots had different paths and shared a pairing code. The test harness called the SkyAISync transfer and offline import code. A temporary encrypted connection carried the tools and transfer codes. Both PCs stayed powered on.
@@ -54,4 +61,4 @@ On 2026-12-27, the two machines used separate temporary folders with SSH and HTT
 
 ## Remaining acceptance tests
 
-Repeat the turn 12 shutdown, turn 13 on B and turn 14 on A for each desktop client with an independent HTTPS relay and OSS. Require a single sidebar entry, correct context after restart and unchanged project files. Exercise concurrent edits, duplicates, wrong keys, quotas, disconnection and crash recovery. Further work includes incremental object transfers, automatic retries, device receipts, retention, S3-compatible storage and signed releases.
+Repeat the turn 12 shutdown, turn 13 on B and turn 14 on A for each desktop client with an independent HTTPS relay and OSS. Require a single sidebar entry, correct context after restart and unchanged project files. Exercise concurrent edits, duplicates, wrong keys, quotas, disconnection and crash recovery. Further work includes incremental object transfers, device receipts, retention, S3-compatible storage and signed releases.

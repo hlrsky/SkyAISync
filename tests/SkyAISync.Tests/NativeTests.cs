@@ -394,6 +394,22 @@ public sealed class NativeTests : IDisposable
     }
 
     [TestMethod]
+    public void Antigravity_BrokenWorkspaceDoesNotBlockOtherChats()
+    {
+        var client = Client(ClientKind.Antigravity);
+        Seed(client);
+        // 同一索引混有无法解析的工作区时，只跳过这条记录，仍能定位本机已登记的正常项目。
+        using (var db = NativeDb.Open(client.Index, true))
+            db.Execute("""
+                INSERT INTO conversation_summaries(conversation_id,workspace_uris,project_id,app_data_dir)
+                    VALUES(@p0,'invalid','unknown','antigravity')
+                """, Guid.NewGuid().ToString());
+        Assert.IsTrue(Edit(client).Apply(Gravity(1)));
+        Assert.AreEqual(Id, Assert.ContainsSingle(client.Sessions()).Id);
+        Assert.AreEqual(2, ProjectIndex.Count(client.Kind, client.Root, client.Project.Folder));
+    }
+
+    [TestMethod]
     public void Antigravity_SingleProject_RoundTripAndDivergence()
     {
         var client = Client(ClientKind.Antigravity);

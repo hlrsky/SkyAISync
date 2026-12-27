@@ -149,18 +149,41 @@
                             <TextBlock Text="{DynamicResource Ui.ProjectsTitle}" FontWeight="SemiBold" FontSize="22" VerticalAlignment="Center"/>
                         </DockPanel>
 
-                        <!-- 核心项目列表面板 -->
+                        <!-- 设备只需配对一次，日常在此查看最近一轮结果和待处理项。 -->
+                        <Border Background="{StaticResource BgSurface}" CornerRadius="12" Margin="0,0,0,14"
+                                BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="20,15">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button x:Name="RunNow" Click="OnRunNow" Visibility="Collapsed" Margin="6,0"
+                                            Content="{DynamicResource Ui.RunNow}" Style="{StaticResource SubtleButton}"/>
+                                    <Button x:Name="PairButton" Style="{StaticResource Primary}" Click="OnPair"/>
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="SyncTitle" FontSize="15" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="SyncStatus" TextWrapping="Wrap" Margin="0,5,0,0" FontSize="12.5"
+                                               Foreground="{StaticResource TextSecondary}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- 自动识别的 Git 项目和手动添加的目录在同一列表中管理。 -->
                         <Border Background="{StaticResource BgSurface}" CornerRadius="12"
                                 BorderBrush="{StaticResource Line}" BorderThickness="1">
                             <StackPanel>
                                 <DockPanel Margin="20,15">
                                     <Button DockPanel.Dock="Right" Content="{DynamicResource Ui.Bind}"
-                                            Style="{StaticResource Primary}" ToolTip="{DynamicResource Ui.ProjectHint}"
+                                            ToolTip="{DynamicResource Ui.ProjectHint}"
                                             Click="OnBind" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="ProjectFilter" DockPanel.Dock="Right" Width="145" Margin="8,0,10,0"
+                                             TextChanged="OnFilter" MaxLength="200" ToolTip="{DynamicResource Ui.FilterProjects}"
+                                             AutomationProperties.Name="{DynamicResource Ui.FilterProjects}"/>
+                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Text="{DynamicResource Ui.Search}"
+                                               FontSize="12" Foreground="{StaticResource Muted}"/>
                                     <TextBlock x:Name="ProjectTitle" FontSize="14.5" FontWeight="SemiBold"
                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,14,0"/>
                                 </DockPanel>
 
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="292" HorizontalScrollBarVisibility="Disabled">
                                 <ItemsControl x:Name="Projects">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -177,17 +200,14 @@
                                                 </Border.Style>
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" MinWidth="180"/>
+                                                        <ColumnDefinition Width="*" MinWidth="108"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
                                                     <DockPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                                        <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="7"
-                                                                Background="{StaticResource BgSurfaceAlt}" BorderBrush="{StaticResource Line}"
-                                                                BorderThickness="1" Margin="0,0,12,0" VerticalAlignment="Center">
-                                                            <Path Width="15" Height="13" Stretch="Uniform"
-                                                                  Stroke="{StaticResource AccentText}" StrokeThickness="1.5"
-                                                                  StrokeLineJoin="Round" Data="M1,2.5 L6,2.5 L7.5,4.5 L14,4.5 L14,12 L1,12 Z"/>
-                                                        </Border>
+                                                        <CheckBox DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                                  IsChecked="{Binding Included, Mode=OneWay}" Click="OnInclude"
+                                                                  AutomationProperties.Name="{DynamicResource Ui.IncludeProject}"
+                                                                  ToolTip="{DynamicResource Ui.IncludeProject}"/>
                                                         <StackPanel VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding Name}" ToolTip="{Binding Summary}" FontSize="14" FontWeight="SemiBold"
                                                                        TextTrimming="CharacterEllipsis"/>
@@ -203,7 +223,7 @@
                                                                 FontSize="12.5" Padding="9,6" Margin="0,2,4,2"/>
                                                         <Button Click="OnCopyKey" Content="{DynamicResource Ui.CopyCode}"
                                                                 Style="{StaticResource SubtleButton}" FontSize="12.5" Padding="8,6" Margin="0,2,2,2"/>
-                                                        <Button Click="OnUnbind" Content="{DynamicResource Ui.Unbind}"
+                                                        <Button Click="OnUnbind" Content="{DynamicResource Ui.Unbind}" Visibility="{Binding RemoveVisibility}"
                                                                 Style="{StaticResource DangerSubtle}" FontSize="12.5" Padding="8,6" Margin="0,2,0,2"/>
                                                     </WrapPanel>
                                                 </Grid>
@@ -211,6 +231,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                </ScrollViewer>
                             </StackPanel>
                         </Border>
 

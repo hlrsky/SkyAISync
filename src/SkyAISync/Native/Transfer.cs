@@ -71,16 +71,33 @@ internal sealed record Packet(string Code, byte[] Bytes)
 
 internal sealed class Transfer(StorageSettings settings, HttpClient? http = null)
 {
+    // 同一轮的对象读写复用临时凭据，下一轮重新核对身份及有效期。
+    private OSS.Credentials.StaticCredentialsProvider? credentials;
+    private DateTimeOffset refreshAt;
     private static readonly HttpClient Relay = new(new HttpClientHandler { AllowAutoRedirect = false });
 
     public async Task<string> SendAsync(Conversation chat, CancellationToken stop)
     {
         var packet = await Task.Run(() => Packet.Seal(chat), stop);
-        await ExchangeAsync(packet.Code, packet.Bytes, stop);
-        // 防止错误的中转地址返回普通成功页。只有原样读回密文才能提示用户关机。
-        var stored = await ExchangeAsync(packet.Code, null, stop);
-        if (!stored.AsSpan().SequenceEqual(packet.Bytes)) throw new InvalidDataException(UiText.Get("ReadBackFailed"));
+        await PutVerifiedAsync(packet.Code, packet.Bytes, stop);
         return packet.Code;
+    }
+
+    internal async Task PutVerifiedAsync(string code, byte[] bytes, CancellationToken stop, bool create = false)
+    {
+        await ExchangeAsync(code, bytes, stop, create);
+        // 防止错误的中转地址返回普通成功页。只有原样读回密文才能提示用户关机。
+        var stored = await ExchangeAsync(code, null, stop);
+        if (!stored.AsSpan().SequenceEqual(bytes)) throw new InvalidDataException(UiText.Get("ReadBackFailed"));
+    }
+
+    internal async Task<byte[]?> FindAsync(string code, CancellationToken stop)
+    {
+        // 只有明确的 404 才表示对端尚未登记。授权失败或断网不能当成空目录写回。
+        try { return await ExchangeAsync(code, null, stop); }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound) { return null; }
+        catch (OSS.OperationException e) when (e.InnerException is OSS.ServiceException { StatusCode: 404 }) { return null; }
+        catch (OSS.ServiceException e) when (e.StatusCode == 404) { return null; }
     }
 
     public async Task<Conversation> ReceiveAsync(string code, NativeClient target, CancellationToken stop)
@@ -92,15 +109,16 @@ internal sealed class Transfer(StorageSettings settings, HttpClient? http = null
         return chat;
     }
 
-    private async Task<byte[]> ExchangeAsync(string code, byte[]? upload, CancellationToken stop)
+    private async Task<byte[]> ExchangeAsync(string code, byte[]? upload, CancellationToken stop, bool create = false)
     {
         if (settings.Validate() is string error) throw new InvalidDataException(error);
         string name = Packet.ObjectName(code);
-        if (settings.Kind == StorageKind.Oss) return await OssAsync(name, upload, stop);
+        if (settings.Kind == StorageKind.Oss) return await OssAsync(name, upload, stop, create);
 
         using var request = new HttpRequestMessage(upload is null ? HttpMethod.Get : HttpMethod.Put,
             $"{settings.Endpoint.TrimEnd('/')}/{name}");
         if (upload is not null) request.Content = new ByteArrayContent(upload);
+        if (create) request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Any);
         string? token = Environment.GetEnvironmentVariable("SKYAISYNC_RELAY_TOKEN");
         if (!string.IsNullOrEmpty(token)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await (http ?? Relay).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, stop);
@@ -110,7 +128,7 @@ internal sealed class Transfer(StorageSettings settings, HttpClient? http = null
         return await ReadLimitedAsync(stream, stop);
     }
 
-    private async Task<byte[]> OssAsync(string name, byte[]? upload, CancellationToken stop)
+    private async Task<byte[]> OssAsync(string name, byte[]? upload, CancellationToken stop, bool create)
     {
         // 只将 OSS 签名请求发往用户选定的阿里云地域域名，禁止向任意主机发送临时凭据。
         var endpoint = new Uri(settings.Endpoint);
@@ -118,16 +136,23 @@ internal sealed class Transfer(StorageSettings settings, HttpClient? http = null
         config.Region = StorageSettings.OssRegion(endpoint) ?? throw new InvalidDataException(UiText.Get("OssRegion"));
         config.Endpoint = endpoint.GetLeftPart(UriPartial.Authority);
         // 只使用用户在本机选择的身份来源，续期失败时禁止悄悄改用其他账号。
-        config.CredentialsProvider = settings.UseAliyunCli
-            ? await AliyunLogin.GetAsync(stop)
-            : new OSS.Credentials.EnvironmentVariableCredentialsProvider();
+        if (settings.UseAliyunCli)
+        {
+            if (credentials is null || DateTimeOffset.UtcNow >= refreshAt)
+            {
+                credentials = await AliyunLogin.GetAsync(stop);
+                refreshAt = DateTimeOffset.UtcNow.AddMinutes(1);
+            }
+            config.CredentialsProvider = credentials;
+        }
+        else config.CredentialsProvider = new OSS.Credentials.EnvironmentVariableCredentialsProvider();
         using var client = new OSS.Client(config);
         string key = settings.Prefix == "" ? name : $"{settings.Prefix}/{name}";
         if (upload is not null)
         {
             using var stream = new MemoryStream(upload, writable: false);
             await client.PutObjectAsync(new OSS.Models.PutObjectRequest
-            { Bucket = settings.Bucket, Key = key, Body = stream }, default, stop);
+            { Bucket = settings.Bucket, Key = key, Body = stream, ForbidOverwrite = create ? true : null }, default, stop);
             return [];
         }
         var result = await client.GetObjectAsync(new OSS.Models.GetObjectRequest

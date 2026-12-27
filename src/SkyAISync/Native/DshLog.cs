@@ -39,7 +39,7 @@ internal static class DshLog
     }
 
     // 列表阶段仅解析文件头。同一 ID 的历史版本优先选当前客户端使用的 v4。
-    internal static IEnumerable<SessionEntry> Headers(string root, string? project)
+    internal static IEnumerable<SessionEntry> Headers(string root, string? project, Action<string>? visitFolder = null)
     {
         var buffer = new byte[16 * 1024];
         if (!Directory.Exists(Path.Combine(root, "sessions"))) yield break;
@@ -57,8 +57,11 @@ internal static class DshLog
             if (!header.TryGetProperty("type", out var type) || !type.ValueEquals("session") ||
                 !header.TryGetProperty("id", out var valueId) || valueId.GetString() is not { Length: > 0 } id)
                 throw Conversation.Invalid();
-            if (project is not null && (!header.TryGetProperty("cwd", out var cwd) ||
-                cwd.ValueKind != JsonValueKind.String || !ProjectIndex.Matches(cwd.GetString()!, project))) continue;
+            // 发现项目只需读取会话头，目录名本身可能已经过截断或转义。
+            var folder = header.TryGetProperty("cwd", out var cwd) && cwd.ValueKind == JsonValueKind.String
+                ? cwd.GetString() : null;
+            if (folder is not null) visitFolder?.Invoke(folder);
+            if (project is not null && (folder is null || !ProjectIndex.Matches(folder, project))) continue;
             yield return new(id, File.GetLastWriteTime(file).ToString("yyyy-MM-dd HH:mm"), file);
         }
     }
