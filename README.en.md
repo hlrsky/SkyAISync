@@ -4,7 +4,7 @@
 
 SkyAISync is a standalone Windows x64 application for syncing AI conversations between two PCs running T3 Code, Codex, Antigravity or DeepSeek Harness. **No plugin is required. Bring your own storage.** Manage project files and uncommitted changes separately with Git or your usual tools.
 
-[Download the v0.4.0 installer](https://github.com/hlrsky/SkyAISync/releases/download/v0.4.0/SkyAISync-0.4.0-win-x64-Setup.exe) · [Releases and SHA-256 checksums](https://github.com/hlrsky/SkyAISync/releases)
+[Download the v0.4.1 installer](https://github.com/hlrsky/SkyAISync/releases/download/v0.4.1/SkyAISync-0.4.1-win-x64-Setup.exe) · [Releases and SHA-256 checksums](https://github.com/hlrsky/SkyAISync/releases)
 
 No GitHub sign-in required. The unsigned per-user installer includes .NET 11. Before upgrading, right-click the tray icon and select **Exit SkyAISync**. Upgrades and uninstall preserve settings and backups.
 

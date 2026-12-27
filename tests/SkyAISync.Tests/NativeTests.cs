@@ -169,13 +169,24 @@ public sealed class NativeTests : IDisposable
     }
 
     [TestMethod]
-    public void Codex_PaginatedHistory_ContinuesPhysicalOrdinalsAndRejectsGaps()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Codex_PaginatedHistory_ContinuesPhysicalOrdinalsAndRejectsGaps(bool extraId)
     {
         var client = Client(ClientKind.Codex);
         Seed(client);
         var chat = Sample(client.Kind);
         Assert.IsTrue(Edit(client).Apply(chat));
         string path = client.Sessions().Single().File!;
+        if (extraId)
+        {
+            // 同一会话在新版索引里还可以带一个独立的日志标识。导入必须沿用该文件。
+            string original = path;
+            path = Path.ChangeExtension(original, null) + $"_{Guid.NewGuid():D}.jsonl";
+            File.Move(original, path);
+            using var db = NativeDb.Open(client.Index, true);
+            db.Execute("UPDATE threads SET rollout_path=@p0 WHERE id=@p1", path, Id);
+        }
         // 模拟分页日志，末尾包含不会被同步的统计事件，序号仍须覆盖这条记录。
         var rows = File.ReadAllLines(path).Select(line => JsonNode.Parse(line)!).ToList();
         rows[0]["payload"]!["history_mode"] = "paginated";
@@ -184,6 +195,8 @@ public sealed class NativeTests : IDisposable
         File.WriteAllLines(path, rows.Select(row => row.ToJsonString()));
         var next = chat with { Lines = [.. chat.Lines, new("user", "turn 13"), new("assistant", "reply 13")] };
         Assert.IsTrue(Edit(client).Apply(next));
+        Assert.IsFalse(Edit(client).Apply(next));
+        Assert.AreEqual(path, client.Sessions().Single().File);
         var written = File.ReadAllLines(path);
         Assert.IsTrue(written.Length > rows.Count);
         for (int i = 0; i < written.Length; i++)
@@ -192,6 +205,27 @@ public sealed class NativeTests : IDisposable
         written[1] = rows[1].ToJsonString();
         File.WriteAllLines(path, written);
         Assert.Throws<InvalidDataException>(() => client.Read(Id));
+    }
+
+    [TestMethod]
+    public void Codex_ExtraIdMustBeValidAndCannotReplaceSessionId()
+    {
+        var client = Client(ClientKind.Codex);
+        string rootPath = Path.Combine(client.Root, "sessions");
+        string other = Guid.NewGuid().ToString();
+        // 拒绝只在末尾匹配会话号、后缀不完整或日志头实际属于另一会话的记录。
+        foreach (string ids in new[] { $"{other}_{Id}", $"{Id}_bad", $"{Id}_{Guid.Empty}", $"{Id}_{other}_more" })
+        {
+            var entry = new SessionEntry(Id, "", Path.Combine(rootPath, $"rollout-test-{ids}.jsonl"));
+            Assert.Throws<InvalidDataException>(() => CodexLog.FileFor(client, entry));
+        }
+        Directory.CreateDirectory(rootPath);
+        var path = Path.Combine(rootPath, $"rollout-test-{Id}_{other}.jsonl");
+        var meta = new { id = other, cwd = client.Project.Folder, model_provider = "codex" };
+        File.WriteAllText(path, JsonSerializer.Serialize(new { type = "session_meta", payload = meta }));
+        Assert.Throws<InvalidDataException>(() => CodexLog.Read(client, new(Id, "", path)));
+        File.Delete(path);
+        Assert.Throws<FileNotFoundException>(() => CodexLog.Read(client, new(Id, "", path)));
     }
 
     [TestMethod]
@@ -247,13 +281,17 @@ public sealed class NativeTests : IDisposable
     }
 
     [TestMethod]
-    public void Codex_OrphanAndLockedFiles_AreNeverOverwritten()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Codex_OrphanAndLockedFiles_AreNeverOverwritten(bool extraId)
     {
         var client = Client(ClientKind.Codex);
         Seed(client);
         var chat = Sample(client.Kind);
         string sessions = Directory.CreateDirectory(Path.Combine(client.Root, "sessions")).FullName;
-        string orphan = Path.Combine(sessions, $"rollout-test-{Id}.jsonl");
+        // 新旧两种文件名都要阻止在索引缺失时重复创建同一会话。
+        string suffix = extraId ? $"_{Guid.NewGuid():D}" : "";
+        string orphan = Path.Combine(sessions, $"rollout-test-{Id}{suffix}.jsonl");
         File.WriteAllText(orphan, "keep");
         Assert.Throws<InvalidDataException>(() => Edit(client).Apply(chat));
         Assert.AreEqual("keep", File.ReadAllText(orphan));

@@ -2,6 +2,10 @@
 
 [简体中文](DESIGN.md) · **English** · [User guide](README.en.md)
 
+## Codex paginated logs in 0.4.1
+
+Codex log filenames can include a second GUID. SkyAISync checks the indexed conversation ID against the filename and log header, verifies the project directory and page ordinals, and appends to the original file. If a matching log exists without an index entry, import stops to avoid creating a duplicate.
+
 ## Automatic sync in 0.4.0
 
 - A single tray job checks every minute. Discovery uses registered project paths and DSH session headers. Only unique Git roots on fixed local disks are auto-matched. Explicit mappings take precedence. Ambiguous, unselected and unmatched projects stay out of automatic transfers.

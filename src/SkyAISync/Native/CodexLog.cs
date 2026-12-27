@@ -13,8 +13,16 @@ internal static class CodexLog
         string local = ProjectIndex.WindowsPath(entry.File ?? "");
         if (!Path.IsPathFullyQualified(local)) throw Conversation.Invalid();
         string path = OfflineImport.SafePath(Path.Combine(client.Root, "sessions"), local);
-        if (!Path.GetFileName(path).EndsWith($"-{entry.Id}.jsonl", StringComparison.OrdinalIgnoreCase))
-            throw Conversation.Invalid();
+        string name = Path.GetFileName(path);
+        if (!name.EndsWith($"-{entry.Id}.jsonl", StringComparison.OrdinalIgnoreCase))
+        {
+            // 部分分页日志使用「会话 ID_日志 ID」。后者只能是完整 GUID，不能替代会话 ID。
+            string stem = Path.GetFileNameWithoutExtension(name);
+            int separator = stem.LastIndexOf('_');
+            if (!name.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase) || separator < 0 ||
+                !stem[..separator].EndsWith($"-{entry.Id}", StringComparison.OrdinalIgnoreCase) ||
+                !Conversation.ValidId(ClientKind.Codex, stem[(separator + 1)..])) throw Conversation.Invalid();
+        }
         return path;
     }
 
@@ -87,9 +95,9 @@ internal static class CodexLog
     public static void Write(OfflineImport edit, NativeClient client, Conversation chat, SessionEntry? entry, int first)
     {
         if (string.IsNullOrWhiteSpace(chat.Provider)) throw Conversation.Invalid();
-        // 索引可能尚未重建。已有同 ID 日志时不能另建一份，否则原客户端会按时间随机选中。
+        // 索引可能尚未重建。两种命名下只要已有同 ID 日志，都不能另建一份。
         if (entry is null && Directory.Exists(Path.Combine(client.Root, "sessions")) &&
-            LocalScan.Files(client.Root, "sessions", $"rollout-*-{chat.Id}.jsonl", 3).Any())
+            LocalScan.Files(client.Root, "sessions", $"rollout-*-{chat.Id}*.jsonl", 3).Any())
             throw Conversation.Conflict();
         var now = DateTimeOffset.UtcNow;
         string path = entry is null ? Path.Combine(client.Root, "sessions", $"{now:yyyy}", $"{now:MM}", $"{now:dd}",

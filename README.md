@@ -4,7 +4,7 @@
 
 SkyAISync 是一款独立的 Windows x64 应用，可在两台电脑之间同步 T3 Code、Codex、Antigravity 和 DeepSeek Harness 的 AI 会话。**无需插件，必须自备存储。** 只同步会话，项目文件和未提交的改动仍由你自己管理。
 
-[下载安装包 v0.4.0](https://github.com/hlrsky/SkyAISync/releases/download/v0.4.0/SkyAISync-0.4.0-win-x64-Setup.exe) · [版本记录与 SHA-256 校验文件](https://github.com/hlrsky/SkyAISync/releases)
+[下载安装包 v0.4.1](https://github.com/hlrsky/SkyAISync/releases/download/v0.4.1/SkyAISync-0.4.1-win-x64-Setup.exe) · [版本记录与 SHA-256 校验文件](https://github.com/hlrsky/SkyAISync/releases)
 
 无需登录 GitHub。安装包包含 .NET 11 运行时，安装到当前 Windows 用户，暂未签名。升级前右键托盘图标选择 **退出 SkyAISync**。升级和卸载均保留本机设置及备份。
 
