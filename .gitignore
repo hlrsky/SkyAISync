@@ -1,0 +1,19 @@
+# 本机构建、测试和便携发行包
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+*.user
+artifacts/
+
+# 设备配置、云凭据、会话包和发布签名材料只留在本机。
+storage.json
+language.txt
+.aliyun/
+.ossutilconfig*
+.env
+.env.*
+*.pfx
+*.pem
+*.sky
+Backups/

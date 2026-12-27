@@ -1,0 +1,42 @@
+# SkyAISync design and validation
+
+[简体中文](DESIGN.md) · **English** · [User guide](README.en.md)
+
+## Scope of 0.2.0
+
+The standalone app transfers one selected conversation between installations of the same client. Upload and import are manual. No plugins, worktrees or code transfers are required. The following results cover local isolation tests and transfers between two Windows PCs. All conversations were synthetic. Writes are restricted to the desktop versions shown. Unknown or updated versions block imports.
+
+| Client | Native evidence | Limits |
+| --- | --- | --- |
+| [T3 Code](https://t3.codes/docs/remote-access) 0.1.18 and 0.1.19-nightly.20261227.6859 | Beta and Nightly servers on separate PCs resumed the original ID via local Codex. A mock model received each earlier message once | Register the project first. Worktrees are excluded. T3 handles history for a newly imported thread. Existing runs require a strong, idle local Codex link with a matching last exchange. The workspace handoff is never called |
+| [Codex](https://developers.openai.com/codex/app-server) desktop 26.1218.6710.0, CLI 0.180.0 | The native CLI on both PCs resumed the original ID. The mock model saw the expected context exactly once | Requires an initialized index. Archived chats are excluded. New imports default to a read-only sandbox with on-request approvals. The app can request [opening the thread](https://learn.chatgpt.com/docs/app/commands) |
+| [Antigravity](https://antigravity.google/docs/cli/conversations/) 2.43.1, agy 1.6.4 | Native CLI listings recognized the synthetic ID and title on both PCs. Tests cover duplicate, extended and conflicting synthetic steps. Real body decoding, signed-in replies and embedded path relocation are unverified | Idle, single-workspace top-level chats only. No subtrajectories or battles. The target requires one existing project mapping. Select the chat manually in the sidebar |
+| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/README.zh.md) 0.3.0-rc.5 | Bundled persistence and session validators accepted a v4 log. Both PCs reconstructed the history and reopened the appended synthetic exchanges. Model replies remain unverified | Writes use v4 Zstandard logs with native folder encoding and the Windows session lock. Select the chat in the sidebar |
+
+**Uploaded** means a read-back matched the ciphertext. **Downloaded and verified** means the authenticated package is in memory. **Imported locally** means the files were updated. Native acceptance requires opening the original chat, using earlier context and resuming after a restart. SkyAISync does not send prompts, silently create replacement chats or mark an import as a successful reply.
+
+## Two-PC results
+
+On 2026-12-27, the two machines used separate temporary folders with SSH and HTTPS forms of the same synthetic Git remote. The test harness called the 0.2.0 transfer, decryption and import code directly. A hosted a temporary HTTPS relay. Only the test client pinned its certificate. For this synthetic test only, a separate route on the in-memory service carried the transfer codes. In normal use keep the codes separate from storage.
+
+- A uploaded 12 turns. B downloaded twice, continued to turn 13 and returned the chat. A received it twice and continued to turn 14. B then resumed the existing native session for turn 15. For both T3 and Codex, the three mock requests contained 25, 27 and 29 expected markers respectively, each exactly once. DSH used its bundled persistence module. The harness extended Antigravity to step 14 without a model reply.
+- The original ID and each machine's distinct project marker were preserved. A rejected all four packages when given the wrong project code. Writes were isolated from real profiles. Production version checks passed on both PCs. The process guard blocked writes for running T3 and Codex clients.
+- An interruption on the harness's transfer-code channel required a manual retry. Both PCs stayed powered on. The test did not cover signed-in desktop UI replies from live models.
+
+## Identity and data
+
+- The local Git query reads only the root's `origin`. Common SSH and HTTPS forms omit credentials and a trailing `.git`, preserving nonstandard ports and path case. The first 16 SHA-256 bytes of the normalized remote identify the project. A manual code works without Git. Project codes and local folders map one-to-one. Dashboard counts may include records ineligible for transfer.
+- T3, Codex and DSH transfer completed visible exchanges, skipping tool logs, commands, permissions, system prompts and attachments. Antigravity uses selected trajectory fields, excluding the permissions column and raw summary. Binary payloads may contain sensitive text. The project tree and local backup files are never uploaded.
+- Each transfer uses a random 32-byte key and [AES-GCM](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.aesgcm) with the project code as authenticated data. The package contains a 12-byte nonce, a 16-byte tag and ciphertext. The object name uses the uppercase hexadecimal SHA-256 digest of the key. IDs, titles and messages are encrypted. Object size and timing remain visible.
+- The HTTPS transport reads the object after PUT and rejects redirects. The [OSS SDK](https://github.com/aliyun/alibabacloud-oss-csharp-sdk-v2) uses OSS environment credentials or temporary credentials from an explicitly selected local Alibaba Cloud CLI OAuth login. Standard regional and internal endpoints are supported. Users control storage and keep their own transfer codes. Mock HTTP tests include a false success page. The four-client trial used a live LAN HTTPS relay.
+
+## Offline import and recovery
+
+1. Validate version, client, project, ID, state and common history. A duplicate or older package leaves files untouched. Text history compares roles and content. Trajectories compare IDs and steps. Divergence preserves the local copy and the remote package. Deletions do not propagate.
+2. Block when client processes, busy files or [SQLite sidecars](https://sqlite.org/wal.html) are present. Fully quit the target client. If a crash left journals behind, reopen and cleanly close the original client. Never delete journals to force an import.
+3. Back up existing affected files, verify hashes and edit separate copies. Read the results back, check SQLite integrity and recheck processes and file hashes before replacement. Recoverable errors trigger an attempt to revert completed replacements. A power loss can interrupt a multi-file change.
+4. Undo applies only to the latest successful import in the open dialog. It rechecks locks and hashes to protect newer local changes. Closing the dialog leaves local backups on disk. Full indexes can contain other chats. Restrict access and clean up when recovery is no longer needed.
+
+## Remaining acceptance tests
+
+Repeat the turn 12 shutdown, turn 13 on B and turn 14 on A for each desktop client with an independent HTTPS relay and OSS. Require a single sidebar entry, correct context after restart and unchanged project files. Exercise concurrent edits, duplicates, wrong keys, quotas, disconnection and crash recovery. Further work includes incremental object transfers, automatic retries, device receipts, retention, S3-compatible storage and signed releases.

@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 窗口、托盘和诊断信息共用同一组资源键。 -->
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ChangeLanguage" xml:space="preserve"><value>简体中文</value></data>
+  <data name="CheckUpdates" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="HideToTray" xml:space="preserve"><value>Hide to tray</value></data>
+  <data name="Dismiss" xml:space="preserve"><value>Close</value></data>
+  <data name="Releases" xml:space="preserve"><value>View releases</value></data>
+  <data name="LocalNotice" xml:space="preserve"><value>Only chats you confirm are uploaded. You manage your project files separately.</value></data>
+  <data name="SetupTitle" xml:space="preserve"><value>Set up your storage</value></data>
+  <data name="SetupHint" xml:space="preserve"><value>Bring your own server or bucket. SkyAISync provides no storage or default endpoint.</value></data>
+  <data name="Provider" xml:space="preserve"><value>Storage provider</value></data>
+  <data name="HttpsName" xml:space="preserve"><value>Self-hosted HTTPS</value></data>
+  <data name="HttpsHint" xml:space="preserve"><value>Use your own relay service</value></data>
+  <data name="OssName" xml:space="preserve"><value>Alibaba Cloud OSS</value></data>
+  <data name="OssHint" xml:space="preserve"><value>Use a private bucket</value></data>
+  <data name="Bucket" xml:space="preserve"><value>Bucket name</value></data>
+  <data name="Prefix" xml:space="preserve"><value>Object prefix (optional)</value></data>
+  <data name="PrefixLabel" xml:space="preserve"><value>Object prefix</value></data>
+  <data name="EndpointHint" xml:space="preserve"><value>Enter an https:// URL. The location stays on this PC. Omit passwords, keys and signed links.</value></data>
+  <data name="Save" xml:space="preserve"><value>Save and continue</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Settings" xml:space="preserve"><value>Storage settings</value></data>
+  <data name="ProjectsTitle" xml:space="preserve"><value>Projects and sessions</value></data>
+  <data name="Bind" xml:space="preserve"><value>Link project</value></data>
+  <data name="ProjectHint" xml:space="preserve"><value>Match by Git remote or pair folders manually. You manage the project files.</value></data>
+  <data name="Unbind" xml:space="preserve"><value>Unlink</value></data>
+  <data name="CopyCode" xml:space="preserve"><value>Copy code</value></data>
+  <data name="CheckSessions" xml:space="preserve"><value>Check sessions</value></data>
+  <data name="Rescan" xml:space="preserve"><value>Rescan</value></data>
+  <data name="All" xml:space="preserve"><value>Show all</value></data>
+  <data name="Clients" xml:space="preserve"><value>Local clients</value></data>
+  <data name="ExperimentHint" xml:space="preserve"><value>Results are from isolated tests. Desktop resume across PCs is experimental. Quit the target client before import.</value></data>
+  <data name="ConfirmProject" xml:space="preserve"><value>Confirm local project</value></data>
+  <data name="PairCode" xml:space="preserve"><value>Project pairing code</value></data>
+  <data name="ConfirmBind" xml:space="preserve"><value>Confirm link</value></data>
+  <data name="Open" xml:space="preserve"><value>Open SkyAISync</value></data>
+  <data name="Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="HttpsRoot" xml:space="preserve"><value>Relay API base URL</value></data>
+  <data name="OssEndpoint" xml:space="preserve"><value>OSS endpoint</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Could not save settings. Check folder permissions and free space.</value></data>
+  <data name="NotSaved" xml:space="preserve"><value>Not saved</value></data>
+  <data name="StorageSaved" xml:space="preserve"><value>{0}  ·  Saved</value></data>
+  <data name="NoProjects" xml:space="preserve"><value>No linked projects</value></data>
+  <data name="ProjectCount" xml:space="preserve"><value>Linked projects  ·  {0}</value></data>
+  <data name="SelectFolder" xml:space="preserve"><value>Select the project root folder</value></data>
+  <data name="AlreadyBound" xml:space="preserve"><value>This folder is already linked.</value></data>
+  <data name="UnbindConfirm" xml:space="preserve"><value>Remove the link on this PC? Project files and chats will stay where they are.</value></data>
+  <data name="CodeCopied" xml:space="preserve"><value>Code copied. Paste it when linking the project on your other PC.</value></data>
+  <data name="ClipboardBusy" xml:space="preserve"><value>Clipboard busy. Try again.</value></data>
+  <data name="AllLocal" xml:space="preserve"><value>All local records</value></data>
+  <data name="ProjectOnly" xml:space="preserve"><value>Exact project root  ·  {0}</value></data>
+  <data name="Scanning" xml:space="preserve"><value>Scanning…</value></data>
+  <data name="LastScan" xml:space="preserve"><value>Last scan  {0:HH:mm:ss}</value></data>
+  <data name="ScanFailed" xml:space="preserve"><value>Scan failed. Check the local installation.</value></data>
+  <data name="Checking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="OpenBrowser" xml:space="preserve"><value>Open {0} in a browser.</value></data>
+  <data name="GitOrigin" xml:space="preserve"><value>Git remote</value></data>
+  <data name="Manual" xml:space="preserve"><value>Manual</value></data>
+  <data name="GitGuidance" xml:space="preserve"><value>This code comes from the Git remote. You can replace it with the code from your other PC.</value></data>
+  <data name="ManualGuidance" xml:space="preserve"><value>No Git remote found. Keep this code for a new project or paste the code from your other PC.</value></data>
+  <data name="InvalidCode" xml:space="preserve"><value>Enter a valid pairing code.</value></data>
+  <data name="DuplicateCode" xml:space="preserve"><value>This project is already linked to another folder on this PC. Unlink it first.</value></data>
+  <data name="ChooseStorage" xml:space="preserve"><value>Select a storage provider.</value></data>
+  <data name="InvalidMapping" xml:space="preserve"><value>Invalid project mappings. Check your local settings.</value></data>
+  <data name="InvalidEndpoint" xml:space="preserve"><value>Enter an HTTPS URL without credentials, query parameters or fragments.</value></data>
+  <data name="OnlyRoot" xml:space="preserve"><value>Only the API base URL is needed for a self-hosted service.</value></data>
+  <data name="OnlyEndpoint" xml:space="preserve"><value>Use the OSS service URL alone. Enter the folder under Object prefix.</value></data>
+  <data name="InvalidBucket" xml:space="preserve"><value>Use 3–63 lowercase letters, digits or hyphens. Do not start or end with a hyphen.</value></data>
+  <data name="InvalidPrefix" xml:space="preserve"><value>Enter a relative prefix with / between folders.</value></data>
+  <data name="InvalidAuth" xml:space="preserve"><value>Invalid update token format. Check the environment variable.</value></data>
+  <data name="NoRelease" xml:space="preserve"><value>No accessible release. Check repository permissions or sign in to GitHub to view releases.</value></data>
+  <data name="NewVersion" xml:space="preserve"><value>Version {0} is available. Download it from the releases page.</value></data>
+  <data name="Latest" xml:space="preserve"><value>You are up to date.</value></data>
+  <data name="Offline" xml:space="preserve"><value>Cannot reach the update service. Try again later.</value></data>
+  <data name="InvalidRelease" xml:space="preserve"><value>Invalid release information. Check the version on GitHub.</value></data>
+  <data name="Threads" xml:space="preserve"><value>chats</value></data>
+  <data name="Files" xml:space="preserve"><value>files</value></data>
+  <data name="Databases" xml:space="preserve"><value>databases</value></data>
+  <data name="Folders" xml:space="preserve"><value>folders</value></data>
+  <data name="Related" xml:space="preserve"><value>linked chats</value></data>
+  <data name="T3Evidence" xml:space="preserve"><value>Server resumed chat</value></data>
+  <data name="T3Detail" xml:space="preserve"><value>0.1.18 and one tested Nightly build resumed the same ID across two PCs with a mock model.</value></data>
+  <data name="CodexEvidence" xml:space="preserve"><value>CLI round trip passed</value></data>
+  <data name="CodexDetail" xml:space="preserve"><value>CLI 0.180.0 preserved context across two PCs with a mock model. Desktop sidebar unverified.</value></data>
+  <data name="AgyEvidence" xml:space="preserve"><value>CLI found the chat</value></data>
+  <data name="AgyDetail" xml:space="preserve"><value>Both PCs listed the test ID and title. History loading and replies remain unverified.</value></data>
+  <data name="DshEvidence" xml:space="preserve"><value>Storage round trip passed</value></data>
+  <data name="DshDetail" xml:space="preserve"><value>0.3.0-rc.5 restored and appended messages on two PCs. Model replies remain unverified.</value></data>
+  <data name="Missing" xml:space="preserve"><value>No local store</value></data>
+  <data name="BadFormat" xml:space="preserve"><value>Check log format</value></data>
+  <data name="Locked" xml:space="preserve"><value>Database busy</value></data>
+  <data name="Unreadable" xml:space="preserve"><value>Check access or format</value></data>
+  <data name="ReadError" xml:space="preserve"><value>Read failed</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Version unknown</value></data>
+  <data name="LanguageError" xml:space="preserve"><value>Language changed for this session. Select it again after restarting.</value></data>
+  <data name="NativeTitle" xml:space="preserve"><value>Resume chat · Experimental</value></data>
+  <data name="NativeOpen" xml:space="preserve"><value>Open native client</value></data>
+  <data name="LocalSessions" xml:space="preserve"><value>Local chats for this project</value></data>
+  <data name="NativeSend" xml:space="preserve"><value>Encrypt and upload chat</value></data>
+  <data name="ManualSidebar" xml:space="preserve"><value>Select the listed chat in the native sidebar after launch. No message is sent.</value></data>
+  <data name="DirectLink" xml:space="preserve"><value>Open by original ID. Verify the context in the client. No message is sent.</value></data>
+  <data name="TransferCode" xml:space="preserve"><value>Transfer code</value></data>
+  <data name="TransferHint" xml:space="preserve"><value>Save this decryption key before switching clients or closing this window. It is separate from the project pairing code. Only use transfer codes you created.</value></data>
+  <data name="CopyTransfer" xml:space="preserve"><value>Copy transfer code</value></data>
+  <data name="Receive" xml:space="preserve"><value>Download and verify</value></data>
+  <data name="Restore" xml:space="preserve"><value>Import offline</value></data>
+  <data name="Undo" xml:space="preserve"><value>Undo last import</value></data>
+  <data name="ConfirmSend" xml:space="preserve"><value>Upload to {0}? Wait for success and save the transfer code before shutting down.</value></data>
+  <data name="ConfirmRestore" xml:space="preserve"><value>Quit the client completely. Only import packages you created. Local backups are verified before writing and may include plaintext indexes of other chats. Continue?</value></data>
+  <data name="VisibleOnly" xml:space="preserve"><value>Includes {0} visible messages that may contain sensitive text. No project files, tool calls, attachments or permissions are transferred.</value></data>
+  <data name="GravityWarning" xml:space="preserve"><value>Antigravity uses native binary steps that may contain code, tool results, paths and sensitive data. No project files are read. Cross-PC compatibility is experimental.</value></data>
+  <data name="Working" xml:space="preserve"><value>Working…</value></data>
+  <data name="SessionCount" xml:space="preserve"><value>Local chats found: {0}. A selection is only required for opening or sending.</value></data>
+  <data name="Uploaded" xml:space="preserve"><value>Upload verified by reading it back. Save the code before shutdown. Remote packages are retained.</value></data>
+  <data name="TransferCopied" xml:space="preserve"><value>Code copied. Keep it private and clear the clipboard after use.</value></data>
+  <data name="ReadyToImport" xml:space="preserve"><value>Verified, no writes yet. Quit the client before import. {0} · {1}</value></data>
+  <data name="Imported" xml:space="preserve"><value>Imported locally. Check history in the native client. Backup folder: {0}</value></data>
+  <data name="AlreadyHere" xml:space="preserve"><value>This history is already present. Nothing was changed.</value></data>
+  <data name="ConfirmUndo" xml:space="preserve"><value>Restore the state before the last import only if the files have not changed? Backup: {0}</value></data>
+  <data name="Undone" xml:space="preserve"><value>Last import undone.</value></data>
+  <data name="WrongTarget" xml:space="preserve"><value>The project, client or transfer format does not match.</value></data>
+  <data name="WrongKey" xml:space="preserve"><value>Verification failed. Check the project code, transfer code and integrity.</value></data>
+  <data name="Incomplete" xml:space="preserve"><value>The conversation is incomplete. Finish the turn in the original client and try again.</value></data>
+  <data name="InvalidChat" xml:space="preserve"><value>The chat is incomplete, unsupported or larger than 64 MiB. No import.</value></data>
+  <data name="HistoryConflict" xml:space="preserve"><value>Project or history conflict. Local history was preserved. Keep the remote package and its code.</value></data>
+  <data name="InvalidTransfer" xml:space="preserve"><value>Enter the 64-character hexadecimal transfer code.</value></data>
+  <data name="OssRegion" xml:space="preserve"><value>Enter a regional Alibaba Cloud OSS HTTPS endpoint.</value></data>
+  <data name="UnsupportedVersion" xml:space="preserve"><value>Import is blocked for an unknown or untested client version.</value></data>
+  <data name="MissingFolder" xml:space="preserve"><value>The local project folder is missing.</value></data>
+  <data name="ClientBusy" xml:space="preserve"><value>The client or database is in use. Import is paused.</value></data>
+  <data name="BusyOrMissing" xml:space="preserve"><value>Files are busy, changed or unavailable. Quit the client completely and check that its data folder is initialized and accessible.</value></data>
+  <data name="RegisterProject" xml:space="preserve"><value>Open this project in the target client first. Make sure it has one matching workspace, then quit.</value></data>
+  <data name="TransferFailed" xml:space="preserve"><value>Operation failed. Check storage, access, client version and session format.</value></data>
+  <data name="ProviderUnavailable" xml:space="preserve"><value>Cannot match the original provider session safely. Returning to a T3 thread with local runs requires a linked local Codex session.</value></data>
+  <data name="T3Provider" xml:space="preserve"><value>Returning to a T3 thread with local runs also backs up and appends to its linked Codex session log on this PC. Quit both T3 and Codex.</value></data>
+  <data name="NativeAction" xml:space="preserve"><value>Resume chat</value></data>
+  <data name="Preview" xml:space="preserve"><value>Preview chat</value></data>
+  <data name="UserRole" xml:space="preserve"><value>User</value></data>
+  <data name="AssistantRole" xml:space="preserve"><value>Assistant</value></data>
+  <data name="GravitySteps" xml:space="preserve"><value>{0} native steps</value></data>
+  <data name="GravityReview" xml:space="preserve"><value>Binary history cannot be previewed. Check this chat in Antigravity on the sending PC before proceeding.</value></data>
+  <data name="LocalPreview" xml:space="preserve"><value>Local preview only. Nothing uploaded.</value></data>
+  <data name="ReadBackFailed" xml:space="preserve"><value>Storage did not return the same ciphertext. Upload unconfirmed. Keep this PC on.</value></data>
+  <data name="CliLogin" xml:space="preserve"><value>Use the local Alibaba Cloud CLI OAuth login</value></data>
+  <data name="CliHint" xml:space="preserve"><value>Refresh the current OAuth profile automatically. Leave unchecked to use OSS environment variables.</value></data>
+  <data name="CliError" xml:space="preserve"><value>Could not obtain temporary credentials. Check your Alibaba Cloud CLI installation and current OAuth login.</value></data>
+</root>

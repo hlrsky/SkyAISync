@@ -1,0 +1,11 @@
+<Project Sdk="MSTest.Sdk">
+  <!-- 使用 Windows 目标直接测试桌面程序的检测和更新逻辑。 -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SkyAISync/SkyAISync.csproj" />
+  </ItemGroup>
+</Project>

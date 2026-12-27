@@ -1,0 +1,429 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace SkyAISync.Tests;
+
+[TestClass]
+public sealed class NativeTests : IDisposable
+{
+    // 只在独立临时用户目录操作虚构会话，不依赖真实客户端进程或存储授权。
+    private readonly DirectoryInfo root = Directory.CreateTempSubdirectory("SkyNative-");
+    private const string Id = "019be001-a123-7438-b457-123456789abc";
+    private readonly Guid project = Guid.NewGuid();
+
+    private NativeClient Client(ClientKind kind, string side = "B")
+    {
+        string home = root.CreateSubdirectory(side).FullName;
+        string folder = root.CreateSubdirectory($"项目-{side}").FullName;
+        return new(kind, home, new(project, folder, false));
+    }
+
+    private OfflineImport Edit(NativeClient client, Action? check = null) =>
+        new(client, Path.Combine(root.FullName, "backups"), check ?? (() => { }));
+
+    private Conversation Sample(ClientKind kind) => new(project, kind, Id, "Example",
+        [new("user", "turn 12"), new("assistant", "reply 12")], "codex", "demo");
+
+    [TestMethod]
+    [DataRow("0.1.18", true)]
+    [DataRow("0.1.19-nightly.20261227.6859", true)]
+    [DataRow("0.1.19-nightly.20261227.6860", false)]
+    [DataRow("0.1.19", false)]
+    [DataRow(null, false)]
+    public void T3_OnlyTestedBuildsMayImport(string? version, bool allowed)
+    {
+        // 版本号不做范围比较，避免一次 Nightly 验证意外放开所有后续构建。
+        Assert.AreEqual(allowed, OfflineImport.SupportsVersion(ClientKind.T3, version));
+        Assert.IsFalse(OfflineImport.SupportsVersion(ClientKind.Codex, version));
+    }
+
+    [TestMethod]
+    public void Packet_AuthenticatesDataAndDestination()
+    {
+        var chat = Sample(ClientKind.T3);
+        var packet = Packet.Seal(chat);
+        Assert.DoesNotContain("reply 12", Encoding.UTF8.GetString(packet.Bytes));
+        Assert.DoesNotContain(packet.Code, Packet.ObjectName(packet.Code));
+        Assert.AreNotEqual(packet.Code, Packet.Seal(chat).Code);
+        CollectionAssert.AreEqual(chat.Lines, packet.Decode(project, chat.Kind).Lines);
+        Assert.Throws<CryptographicException>(() => packet.Decode(Guid.NewGuid(), chat.Kind));
+        Assert.Throws<InvalidDataException>(() => packet.Decode(project, ClientKind.Codex));
+        packet.Bytes[^1] ^= 1;
+        Assert.Throws<CryptographicException>(() => packet.Decode(project, chat.Kind));
+    }
+
+    [TestMethod]
+    public async Task Relay_OnlySendsCiphertextAndRetrievesSameChat()
+    {
+        using var http = new HttpClient(new RelayStub());
+        var transport = new Transfer(new(StorageKind.Https, "https://relay.test/space"), http);
+        var client = Client(ClientKind.Dsh);
+        var original = Sample(client.Kind);
+        string code = await transport.SendAsync(original, CancellationToken.None);
+        var received = await transport.ReceiveAsync(code, client, CancellationToken.None);
+        CollectionAssert.AreEqual(original.Lines, received.Lines);
+        Assert.AreEqual(Id, received.Id);
+    }
+
+    [TestMethod]
+    public async Task Relay_SuccessPageWithoutStoredPacket_CannotConfirmUpload()
+    {
+        // 普通网站可能对任意路径返回成功状态，不能据此判断换机数据已送达。
+        using var http = new HttpClient(new RelayStub(returnHtml: true));
+        var transport = new Transfer(new(StorageKind.Https, "https://relay.test/space"), http);
+        await Assert.ThrowsAsync<InvalidDataException>(() => transport.SendAsync(Sample(ClientKind.T3), CancellationToken.None));
+    }
+
+    private sealed class RelayStub(bool returnHtml = false) : HttpMessageHandler
+    {
+        private byte[]? packet;
+        private Uri? location;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            if (request.Method == HttpMethod.Put)
+            {
+                location = request.RequestUri;
+                Assert.StartsWith("https://relay.test/space/skyaisync/v1/", location!.AbsoluteUri);
+                packet = await request.Content!.ReadAsByteArrayAsync(token);
+                Assert.DoesNotContain("turn 12", Encoding.UTF8.GetString(packet));
+                return new(HttpStatusCode.Created);
+            }
+            Assert.AreEqual(HttpMethod.Get, request.Method);
+            Assert.AreEqual(location, request.RequestUri);
+            if (returnHtml) return new(HttpStatusCode.OK) { Content = new StringContent("<html></html>") };
+            return new(HttpStatusCode.OK) { Content = new ByteArrayContent(packet!) };
+        }
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(3)]
+    public void Import_RoundTripAndUndo_PreserveIdentityAndLocalState(int number)
+    {
+        var kind = (ClientKind)number;
+        var a = Client(kind, "A");
+        var b = Client(kind);
+        Seed(a);
+        Seed(b);
+        var original = Sample(kind);
+        Assert.IsTrue(Edit(a).Apply(original));
+        Assert.IsTrue(Edit(b).Apply(Packet.Seal(a.Read(Id)).Decode(project, kind)));
+        Assert.IsFalse(Edit(b).Apply(original));
+
+        if (kind == ClientKind.Codex)
+        {
+            // 模拟原生 CLI 使用扩展路径重写索引后再回传。
+            using var db = NativeDb.Open(a.Index, true);
+            db.Execute("UPDATE threads SET rollout_path=@p0 || rollout_path, cwd=@p0 || cwd", @"\\?\");
+        }
+        var next = original with { Lines = [.. original.Lines, new("user", "turn 13"), new("assistant", "reply 13")] };
+        Assert.IsTrue(Edit(b).Apply(next));
+        var returning = Edit(a);
+        Assert.IsTrue(returning.Apply(b.Read(Id)));
+        Assert.IsFalse(Edit(a).Apply(original));
+        Assert.HasCount(1, a.Sessions());
+        CollectionAssert.AreEqual(next.Lines, a.Read(Id).Lines);
+        returning.Undo();
+        CollectionAssert.AreEqual(original.Lines, a.Read(Id).Lines);
+    }
+
+    [TestMethod]
+    public void T3_ReturningSession_RequiresMatchingProviderAndRestoresBothFiles()
+    {
+        var t3 = Client(ClientKind.T3);
+        var codex = Client(ClientKind.Codex, "local-codex") with { Project = t3.Project };
+        var chat = Sample(ClientKind.T3);
+        var provider = Sample(ClientKind.Codex) with { Id = Guid.NewGuid().ToString() };
+        Seed(t3);
+        Seed(codex);
+        Assert.IsTrue(Edit(t3).Apply(chat));
+        Assert.IsTrue(Edit(codex).Apply(provider));
+        using (var db = NativeDb.Open(t3.Index, true))
+        {
+            // 已完成的运行必须保留，回传只延长与之关联的本机上下文。
+            db.Execute("""
+                INSERT INTO orchestration_v2_projection_runs VALUES(@p0,'done');
+                UPDATE orchestration_v2_projection_threads SET active_provider_thread_id='on-this-pc';
+                CREATE TABLE orchestration_v2_projection_provider_threads(provider_thread_id TEXT,thread_id TEXT,
+                    owner_node_id TEXT,status TEXT,driver TEXT,payload_json TEXT);
+                INSERT INTO orchestration_v2_projection_provider_threads VALUES('on-this-pc',@p0,NULL,'idle','codex',@p1);
+                """, Id, JsonSerializer.Serialize(new { nativeThreadRef = new { nativeId = provider.Id, driver = "codex", strength = "strong" } }));
+        }
+        var next = chat with { Lines = [.. chat.Lines, new("user", "turn 13"), new("assistant", "reply 13")] };
+        Assert.Throws<InvalidDataException>(() => Edit(t3).Apply(next));
+        var edit = new OfflineImport(t3, Path.Combine(root.FullName, "backups"), () => { }, () => codex);
+        Assert.IsTrue(edit.Apply(next));
+        CollectionAssert.AreEqual(next.Lines, codex.Read(provider.Id).Lines);
+        CollectionAssert.AreEqual(next.Lines, t3.Read(Id).Lines);
+        edit.Undo();
+        CollectionAssert.AreEqual(provider.Lines, codex.Read(provider.Id).Lines);
+        CollectionAssert.AreEqual(chat.Lines, t3.Read(Id).Lines);
+    }
+
+    [TestMethod]
+    public void Codex_DesktopAndLegacyEvents_AreReadOncePerTurn()
+    {
+        var client = Client(ClientKind.Codex);
+        Seed(client);
+        Assert.IsTrue(Edit(client).Apply(Sample(client.Kind)));
+        string path = client.Sessions().Single().File!;
+        // 桌面版使用完成事件，不能把环境上下文或工具输出误作用户输入。
+        File.AppendAllText(path, """
+            {"type":"event_msg","payload":{"type":"task_started"}}
+            {"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"context"}]}}
+            {"type":"event_msg","payload":{"type":"item_completed","item":{"type":"UserMessage","content":[{"type":"text","text":"hello"}]}}}
+            {"type":"event_msg","payload":{"type":"item_completed","item":{"type":"AgentMessage","content":[{"type":"Text","text":"world"}]}}}
+            {"type":"event_msg","payload":{"type":"task_complete"}}
+            """);
+        var lines = client.Read(Id).Lines;
+        Assert.HasCount(4, lines);
+        Assert.AreEqual(new ChatLine("user", "hello"), lines[2]);
+        Assert.AreEqual(new ChatLine("assistant", "world"), lines[3]);
+    }
+
+    [TestMethod]
+    public void Dsh_NativeWriteLease_PreventsImportEvenWithoutOpenLogHandle()
+    {
+        var client = Client(ClientKind.Dsh);
+        var chat = Sample(ClientKind.Dsh);
+        Assert.IsTrue(Edit(client).Apply(chat));
+        using var lease = DshLog.Acquire(client.Sessions().Single().File!);
+        var next = chat with { Lines = [.. chat.Lines, new("user", "13"), new("assistant", "ok")] };
+        Assert.Throws<IOException>(() => Edit(client).Apply(next));
+        CollectionAssert.AreEqual(chat.Lines, client.Read(Id).Lines);
+    }
+
+    [TestMethod]
+    public void T3_ClosedWalDatabase_StaysInWalModeAndAllowsUndo()
+    {
+        // 索引扫描不应创建阻碍离线写入的旁路文件，也不能更改用户的日志模式。
+        var client = Client(ClientKind.T3);
+        Seed(client);
+        using (var db = NativeDb.Open(client.Index, true))
+            Assert.AreEqual("wal", db.Value("PRAGMA journal_mode=WAL"));
+        var before = File.ReadAllBytes(client.Index);
+        Assert.AreEqual(0, ProjectIndex.Count(client.Kind, client.Root, client.Project.Folder));
+        Assert.IsFalse(File.Exists(client.Index + "-shm"));
+        var edit = Edit(client);
+        Assert.IsTrue(edit.Apply(Sample(client.Kind)));
+        Assert.AreEqual((byte)2, File.ReadAllBytes(client.Index)[18]);
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(Path.Combine(edit.Backup, "original", "userdata", "statev2.sqlite")));
+        edit.Undo();
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(client.Index));
+    }
+
+    [TestMethod]
+    public void Codex_OrphanAndLockedFiles_AreNeverOverwritten()
+    {
+        var client = Client(ClientKind.Codex);
+        Seed(client);
+        var chat = Sample(client.Kind);
+        string sessions = Directory.CreateDirectory(Path.Combine(client.Root, "sessions")).FullName;
+        string orphan = Path.Combine(sessions, $"rollout-test-{Id}.jsonl");
+        File.WriteAllText(orphan, "keep");
+        Assert.Throws<InvalidDataException>(() => Edit(client).Apply(chat));
+        Assert.AreEqual("keep", File.ReadAllText(orphan));
+        File.Delete(orphan);
+        using (File.Open(client.Index, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.Throws<IOException>(() => Edit(client).Apply(chat));
+        Assert.IsEmpty(client.Sessions());
+        Assert.IsEmpty(Directory.GetFiles(sessions, "*", SearchOption.AllDirectories));
+    }
+
+    [TestMethod]
+    public void Codex_ClientStartsDuringPublish_RestoresEarlierFiles()
+    {
+        // 第一个文件落地后模拟用户启动客户端，已完成的替换也必须撤回。
+        var client = Client(ClientKind.Codex);
+        Seed(client);
+        var before = File.ReadAllBytes(client.Index);
+        var work = Edit(client, () =>
+        {
+            var dir = Path.Combine(client.Root, "sessions");
+            if (Directory.Exists(dir) && Directory.EnumerateFiles(dir, "*.jsonl", SearchOption.AllDirectories).Any())
+                throw new IOException();
+        });
+        Assert.Throws<IOException>(() => work.Apply(Sample(client.Kind)));
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(client.Index));
+        Assert.IsEmpty(Directory.EnumerateFiles(client.Root, "*.jsonl", SearchOption.AllDirectories));
+    }
+
+    [TestMethod]
+    public void Dsh_ConflictAndBusy_NeverOverwrite()
+    {
+        var client = Client(ClientKind.Dsh);
+        var chat = Sample(ClientKind.Dsh);
+        Assert.IsTrue(Edit(client).Apply(chat));
+        var path = client.Sessions().Single().File!;
+        var original = File.ReadAllBytes(path);
+        var other = chat with { Lines = [chat.Lines[0], new("assistant", "diverged")] };
+        Assert.Throws<InvalidDataException>(() => Edit(client).Apply(other));
+        Assert.Throws<IOException>(() => Edit(client, () => throw new IOException()).Apply(chat));
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(path));
+    }
+
+    [TestMethod]
+    public void Codex_RunningOrChangedBetweenChecks_CannotCommit()
+    {
+        var client = Client(ClientKind.Codex);
+        Seed(client);
+        var chat = Sample(client.Kind);
+        int calls = 0;
+        var work = Edit(client, () =>
+        {
+            if (++calls == 2) File.AppendAllText(client.Index + "-wal", "busy");
+        });
+        Assert.Throws<IOException>(() => work.Apply(chat));
+        Assert.IsFalse(Directory.Exists(Path.Combine(client.Root, "sessions")));
+        File.Delete(client.Index + "-wal");
+        Assert.IsTrue(Edit(client).Apply(chat));
+        var newer = chat with { Lines = [.. chat.Lines, new("user", "13"), new("assistant", "ok")] };
+        var changed = Edit(client);
+        Assert.IsTrue(changed.Apply(newer));
+        File.AppendAllText(client.Sessions().Single().File!, "\n");
+        Assert.Throws<IOException>(changed.Undo);
+    }
+
+    [TestMethod]
+    public void Antigravity_ReturnToOriginalProject_UsesLocalMappingAndSupportsUndo()
+    {
+        var a = Client(ClientKind.Antigravity, "A");
+        var b = Client(ClientKind.Antigravity);
+        Seed(a);
+        Seed(b);
+        // 两台机器只有项目码相同，工作区路径与原生项目 ID 均不同。
+        using (var db = NativeDb.Open(b.Index, true))
+            db.Execute("UPDATE conversation_summaries SET project_id='other'");
+        Assert.IsTrue(Edit(a).Apply(Gravity(1)));
+        Assert.IsTrue(Edit(b).Apply(Packet.Seal(a.Read(Id)).Decode(project, b.Kind)));
+        using (var index = NativeDb.Open(b.Index))
+        {
+            Assert.AreEqual("other", index.Value("SELECT project_id FROM conversation_summaries WHERE conversation_id=@p0", Id));
+            Assert.AreEqual(new Uri(b.Project.Folder).AbsoluteUri, index.Value(
+                "SELECT json_extract(workspace_uris,'$[0]') FROM conversation_summaries WHERE conversation_id=@p0", Id));
+        }
+        Assert.IsTrue(Edit(b).Apply(Gravity(2)));
+        var edit = Edit(a);
+        Assert.IsTrue(edit.Apply(Packet.Seal(b.Read(Id)).Decode(project, a.Kind)));
+        Assert.AreEqual(2, a.Read(Id).Gravity!.Tables[1].Length);
+        Assert.IsFalse(Edit(a).Apply(b.Read(Id)));
+        edit.Undo();
+        Assert.AreEqual(1, a.Read(Id).Gravity!.Tables[1].Length);
+        Assert.AreEqual(2, b.Read(Id).Gravity!.Tables[1].Length);
+        Assert.IsEmpty(Directory.EnumerateFileSystemEntries(a.Project.Folder));
+        Assert.IsEmpty(Directory.EnumerateFileSystemEntries(b.Project.Folder));
+    }
+
+    [TestMethod]
+    public void Antigravity_MissingSteps_BlockBothExportAndOverwrite()
+    {
+        var client = Client(ClientKind.Antigravity);
+        Seed(client);
+        Assert.IsTrue(Edit(client).Apply(Gravity(1)));
+        using (var db = NativeDb.Open(client.Index, true))
+            db.Execute("UPDATE conversation_summaries SET step_count=3 WHERE conversation_id=@p0", Id);
+        var before = File.ReadAllBytes(client.Index);
+        Assert.Throws<InvalidDataException>(() => client.Read(Id));
+        Assert.Throws<InvalidDataException>(() => Edit(client).Apply(Gravity(2)));
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(client.Index));
+    }
+
+    [TestMethod]
+    public void Antigravity_SingleProject_RoundTripAndDivergence()
+    {
+        var client = Client(ClientKind.Antigravity);
+        Seed(client);
+        var chat = Gravity(1);
+        Assert.IsTrue(Edit(client).Apply(chat));
+        Assert.IsFalse(Edit(client).Apply(client.Read(Id)));
+        Assert.IsTrue(Edit(client).Apply(Gravity(2)));
+        Assert.Throws<InvalidDataException>(() => Edit(client).Apply(Gravity(2, "AQ==")));
+        Assert.AreEqual(2, client.Read(Id).Gravity!.Tables[1].Length);
+    }
+
+    private Conversation Gravity(int count, string payload = "AA==")
+    {
+        JsonElement[] Cells(params object?[] items) => items.Select(x => JsonSerializer.SerializeToElement(x)).ToArray();
+        var steps = Enumerable.Range(0, count).Select(i => Cells(i, 1, 1, 0, null, null, null, null, payload, 0)).ToArray();
+        var gravity = new GravityData([[Cells("c142ed39-c13d-45e1-8270-aea8920c74ce", Id, 1, 0)], steps, [], [], []]);
+        return new(project, ClientKind.Antigravity, Id, "Example", [], Gravity: gravity);
+    }
+
+    [TestMethod]
+    [DataRow("../bad")]
+    [DataRow("new")]
+    [DataRow("x?prompt=send")]
+    [DataRow("x#path")]
+    public void NativeLinks_RejectNavigationAndCommandInjection(string id)
+    {
+        foreach (var kind in Enum.GetValues<ClientKind>())
+            Assert.Throws<InvalidDataException>(() => Client(kind).OpenTarget(id));
+    }
+
+    [TestMethod]
+    public void OpenTargets_UseOnlyTheLocalEnvironmentAndOriginalId()
+    {
+        var t3 = Client(ClientKind.T3);
+        Directory.CreateDirectory(Path.GetDirectoryName(t3.Index)!);
+        File.WriteAllText(Path.Combine(t3.Root, "userdata", "environment-id"), project.ToString());
+        Assert.AreEqual($"t3code://threads/{project}/thread%3Aimport%3Aabc", t3.OpenTarget("thread:import:abc"));
+        Assert.AreEqual($"codex://threads/{Id}", Client(ClientKind.Codex).OpenTarget(Id));
+        Assert.AreEqual("dsh://open", Client(ClientKind.Dsh).OpenTarget(Id));
+        Assert.AreEqual("antigravity://open", Client(ClientKind.Antigravity).OpenTarget(Id));
+    }
+
+    private static void Seed(NativeClient client)
+    {
+        if (client.Kind == ClientKind.Dsh) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(client.Index)!);
+        using var db = NativeDb.Open(client.Index, true);
+        switch (client.Kind)
+        {
+            case ClientKind.Codex:
+                db.Execute("""
+                    CREATE TABLE threads(id TEXT PRIMARY KEY,rollout_path TEXT,created_at INTEGER,updated_at INTEGER,
+                        source TEXT,model_provider TEXT,cwd TEXT,title TEXT,sandbox_policy TEXT,approval_mode TEXT,
+                        has_user_event INTEGER,cli_version TEXT,first_user_message TEXT,created_at_ms INTEGER,updated_at_ms INTEGER,
+                        recency_at INTEGER,recency_at_ms INTEGER,preview TEXT,history_mode TEXT,name TEXT,archived INTEGER DEFAULT 0);
+                    """);
+                break;
+            case ClientKind.T3:
+                db.Execute("""
+                    CREATE TABLE projection_projects(project_id TEXT,workspace_root TEXT,deleted_at TEXT);
+                    INSERT INTO projection_projects VALUES('local',@p0,NULL);
+                    CREATE TABLE orchestration_v2_projection_metadata(projection_name TEXT,schema_version INTEGER);
+                    INSERT INTO orchestration_v2_projection_metadata VALUES('thread-projections',2);
+                    CREATE TABLE orchestration_v2_projection_threads(thread_id TEXT PRIMARY KEY,project_id TEXT,title TEXT,
+                        default_provider TEXT,runtime_mode TEXT,interaction_mode TEXT,created_at TEXT,updated_at TEXT,payload_json TEXT,
+                        provider_instance_id TEXT,fork_run_ids_json TEXT,deleted_at TEXT, archived_at TEXT,active_provider_thread_id TEXT);
+                    CREATE TABLE orchestration_v2_projection_messages(message_id TEXT PRIMARY KEY,thread_id TEXT,role TEXT,
+                        streaming INTEGER,created_at TEXT,updated_at TEXT,payload_json TEXT,search_text TEXT);
+                    CREATE TABLE orchestration_v2_projection_turn_items(turn_item_id TEXT PRIMARY KEY,thread_id TEXT,
+                        ordinal INTEGER,type TEXT,status TEXT,updated_at TEXT,payload_json TEXT);
+                    CREATE TABLE orchestration_v2_turn_item_positions(thread_id TEXT,turn_item_id TEXT,ordinal INTEGER);
+                    CREATE TABLE orchestration_v2_projection_runs(thread_id TEXT,completed_at TEXT);
+                    """, client.Project.Folder);
+                break;
+            case ClientKind.Antigravity:
+                // 原生列表也会读取预览、来源和分组字段，缺列时只能列出 ID，标题会丢失。
+                db.Execute("""
+                    CREATE TABLE conversation_summaries(conversation_id TEXT PRIMARY KEY,title TEXT NOT NULL DEFAULT '',step_count INTEGER,
+                        last_modified_time TEXT,workspace_uris TEXT,status TEXT,project_id TEXT,last_user_input_time TEXT,
+                        app_data_dir TEXT,raw_summary BLOB,not_fully_idle INTEGER DEFAULT 0,killed INTEGER DEFAULT 0,
+                        battle_id TEXT DEFAULT '',parent_conversation_id TEXT DEFAULT '',preview TEXT DEFAULT '',
+                        source TEXT DEFAULT '',agent_name TEXT DEFAULT '',nesting_depth INTEGER DEFAULT 0,
+                        winning_conversation_id TEXT DEFAULT '',last_user_input_step_index INTEGER DEFAULT -1,group_id TEXT DEFAULT '');
+                    INSERT INTO conversation_summaries(conversation_id,workspace_uris,project_id,app_data_dir)
+                        VALUES('local',@p0,'project','antigravity');
+                    """, JsonSerializer.Serialize(new[] { new Uri(client.Project.Folder).AbsoluteUri }));
+                break;
+        }
+    }
+
+    public void Dispose() => root.Delete(recursive: true);
+}

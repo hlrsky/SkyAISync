@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 窗口、托盘和诊断信息共用同一组资源键。 -->
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ChangeLanguage" xml:space="preserve"><value>English</value></data>
+  <data name="CheckUpdates" xml:space="preserve"><value>检查更新</value></data>
+  <data name="HideToTray" xml:space="preserve"><value>收至托盘</value></data>
+  <data name="Dismiss" xml:space="preserve"><value>关闭</value></data>
+  <data name="Releases" xml:space="preserve"><value>前往发布页</value></data>
+  <data name="LocalNotice" xml:space="preserve"><value>仅在你确认后上传所选 AI 会话。项目文件由你自行管理。</value></data>
+  <data name="SetupTitle" xml:space="preserve"><value>配置你的存储</value></data>
+  <data name="SetupHint" xml:space="preserve"><value>SkyAISync 不提供存储空间或默认地址。请使用自己的服务或存储桶。</value></data>
+  <data name="Provider" xml:space="preserve"><value>存储方式</value></data>
+  <data name="HttpsName" xml:space="preserve"><value>自建 HTTPS</value></data>
+  <data name="HttpsHint" xml:space="preserve"><value>自行部署中转服务</value></data>
+  <data name="OssName" xml:space="preserve"><value>阿里云 OSS</value></data>
+  <data name="OssHint" xml:space="preserve"><value>使用自己的私有存储桶</value></data>
+  <data name="Bucket" xml:space="preserve"><value>Bucket 名称</value></data>
+  <data name="Prefix" xml:space="preserve"><value>对象前缀（可选）</value></data>
+  <data name="PrefixLabel" xml:space="preserve"><value>对象前缀</value></data>
+  <data name="EndpointHint" xml:space="preserve"><value>填写以 https:// 开头的地址。只在本机保存位置，请勿填写密码、密钥或签名链接。</value></data>
+  <data name="Save" xml:space="preserve"><value>保存并继续</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Settings" xml:space="preserve"><value>存储设置</value></data>
+  <data name="ProjectsTitle" xml:space="preserve"><value>项目与会话</value></data>
+  <data name="Bind" xml:space="preserve"><value>绑定项目</value></data>
+  <data name="ProjectHint" xml:space="preserve"><value>优先匹配 Git 远端，也可手动配对目录。项目文件由你自行管理。</value></data>
+  <data name="Unbind" xml:space="preserve"><value>解除绑定</value></data>
+  <data name="CopyCode" xml:space="preserve"><value>复制配对码</value></data>
+  <data name="CheckSessions" xml:space="preserve"><value>核对会话</value></data>
+  <data name="Rescan" xml:space="preserve"><value>重新检测</value></data>
+  <data name="All" xml:space="preserve"><value>全部记录</value></data>
+  <data name="Clients" xml:space="preserve"><value>本机客户端</value></data>
+  <data name="ExperimentHint" xml:space="preserve"><value>右侧为隔离测试结果。跨机桌面续聊仍在验证，导入前请退出对应客户端。</value></data>
+  <data name="ConfirmProject" xml:space="preserve"><value>确认本机项目</value></data>
+  <data name="PairCode" xml:space="preserve"><value>项目配对码</value></data>
+  <data name="ConfirmBind" xml:space="preserve"><value>确认绑定</value></data>
+  <data name="Open" xml:space="preserve"><value>打开 SkyAISync</value></data>
+  <data name="Exit" xml:space="preserve"><value>退出</value></data>
+  <data name="HttpsRoot" xml:space="preserve"><value>中转服务 API 根地址</value></data>
+  <data name="OssEndpoint" xml:space="preserve"><value>OSS Endpoint</value></data>
+  <data name="SaveError" xml:space="preserve"><value>无法保存本机配置，请检查目录权限和可用空间。</value></data>
+  <data name="NotSaved" xml:space="preserve"><value>未保存</value></data>
+  <data name="StorageSaved" xml:space="preserve"><value>{0}  ·  已保存</value></data>
+  <data name="NoProjects" xml:space="preserve"><value>尚未绑定项目</value></data>
+  <data name="ProjectCount" xml:space="preserve"><value>已绑定 {0} 个项目</value></data>
+  <data name="SelectFolder" xml:space="preserve"><value>选择项目根目录</value></data>
+  <data name="AlreadyBound" xml:space="preserve"><value>此目录已经绑定。</value></data>
+  <data name="UnbindConfirm" xml:space="preserve"><value>仅移除本机映射，不删除项目文件或会话。</value></data>
+  <data name="CodeCopied" xml:space="preserve"><value>已复制配对码，可在另一台电脑绑定项目时粘贴</value></data>
+  <data name="ClipboardBusy" xml:space="preserve"><value>剪贴板忙，请重试</value></data>
+  <data name="AllLocal" xml:space="preserve"><value>本机全部记录</value></data>
+  <data name="ProjectOnly" xml:space="preserve"><value>仅核对项目根目录  ·  {0}</value></data>
+  <data name="Scanning" xml:space="preserve"><value>正在检测…</value></data>
+  <data name="LastScan" xml:space="preserve"><value>上次检测  {0:HH:mm:ss}</value></data>
+  <data name="ScanFailed" xml:space="preserve"><value>检测失败，请检查本机环境</value></data>
+  <data name="Checking" xml:space="preserve"><value>检查中…</value></data>
+  <data name="OpenBrowser" xml:space="preserve"><value>请用浏览器访问 {0}</value></data>
+  <data name="GitOrigin" xml:space="preserve"><value>Git 远端</value></data>
+  <data name="Manual" xml:space="preserve"><value>手动配对</value></data>
+  <data name="GitGuidance" xml:space="preserve"><value>已根据 Git 远端生成配对码。也可替换为另一台电脑复制的配对码。</value></data>
+  <data name="ManualGuidance" xml:space="preserve"><value>未识别到 Git 远端。新项目可使用此配对码，已有项目请粘贴另一台电脑的配对码。</value></data>
+  <data name="InvalidCode" xml:space="preserve"><value>请输入有效的项目配对码。</value></data>
+  <data name="DuplicateCode" xml:space="preserve"><value>此项目已绑定到本机其他目录，请先解除原绑定。</value></data>
+  <data name="ChooseStorage" xml:space="preserve"><value>请选择存储类型。</value></data>
+  <data name="InvalidMapping" xml:space="preserve"><value>项目映射无效，请检查本机配置。</value></data>
+  <data name="InvalidEndpoint" xml:space="preserve"><value>请填写完整的 HTTPS 地址，不要包含凭据、查询参数或片段。</value></data>
+  <data name="OnlyRoot" xml:space="preserve"><value>自建服务只需填写 API 根地址。</value></data>
+  <data name="OnlyEndpoint" xml:space="preserve"><value>OSS Endpoint 只填写服务地址，目录请填入对象前缀。</value></data>
+  <data name="InvalidBucket" xml:space="preserve"><value>Bucket 名称需为 3 至 63 位小写字母、数字或连字符，首尾不能是连字符。</value></data>
+  <data name="InvalidPrefix" xml:space="preserve"><value>对象前缀请使用相对目录，多级目录用 / 分隔。</value></data>
+  <data name="InvalidAuth" xml:space="preserve"><value>更新授权格式无效，请检查环境变量。</value></data>
+  <data name="NoRelease" xml:space="preserve"><value>未找到可访问的正式版。请确认仓库权限或登录 GitHub 查看发布页。</value></data>
+  <data name="NewVersion" xml:space="preserve"><value>发现新版本 v{0}，可前往发布页下载更新。</value></data>
+  <data name="Latest" xml:space="preserve"><value>当前已是最新版本。</value></data>
+  <data name="Offline" xml:space="preserve"><value>暂时无法连接更新服务，请稍后重试。</value></data>
+  <data name="InvalidRelease" xml:space="preserve"><value>无法识别发布信息，请在发布页核对版本。</value></data>
+  <data name="Threads" xml:space="preserve"><value>条会话</value></data>
+  <data name="Files" xml:space="preserve"><value>个文件</value></data>
+  <data name="Databases" xml:space="preserve"><value>个数据库</value></data>
+  <data name="Folders" xml:space="preserve"><value>个目录</value></data>
+  <data name="Related" xml:space="preserve"><value>条关联会话</value></data>
+  <data name="T3Evidence" xml:space="preserve"><value>原生服务续答通过</value></data>
+  <data name="T3Detail" xml:space="preserve"><value>0.1.18 和指定 Nightly 构建已在两台电脑用模拟模型验证原 ID 续聊。</value></data>
+  <data name="CodexEvidence" xml:space="preserve"><value>命令行往返通过</value></data>
+  <data name="CodexDetail" xml:space="preserve"><value>CLI 0.180.0 已在两台电脑用模拟模型验证上下文，桌面侧栏待验。</value></data>
+  <data name="AgyEvidence" xml:space="preserve"><value>原生列表可识别</value></data>
+  <data name="AgyDetail" xml:space="preserve"><value>两台电脑上原生列表均识别了合成会话的 ID 和标题，正文和续答待验。</value></data>
+  <data name="DshEvidence" xml:space="preserve"><value>存储层往返通过</value></data>
+  <data name="DshDetail" xml:space="preserve"><value>0.3.0-rc.5 自带模块已在两台电脑还原并追加问答，模型续答待验。</value></data>
+  <data name="Missing" xml:space="preserve"><value>未找到本地记录</value></data>
+  <data name="BadFormat" xml:space="preserve"><value>会话格式待检查</value></data>
+  <data name="Locked" xml:space="preserve"><value>数据库占用中</value></data>
+  <data name="Unreadable" xml:space="preserve"><value>格式或权限待检查</value></data>
+  <data name="ReadError" xml:space="preserve"><value>暂时无法读取</value></data>
+  <data name="Unknown" xml:space="preserve"><value>未识别版本</value></data>
+  <data name="LanguageError" xml:space="preserve"><value>本次已切换语言，重启后可能需要重新选择。</value></data>
+  <data name="NativeTitle" xml:space="preserve"><value>原生续聊 · 实验版</value></data>
+  <data name="NativeOpen" xml:space="preserve"><value>打开原客户端</value></data>
+  <data name="LocalSessions" xml:space="preserve"><value>当前项目的本机会话</value></data>
+  <data name="NativeSend" xml:space="preserve"><value>加密并上传所选会话</value></data>
+  <data name="ManualSidebar" xml:space="preserve"><value>打开应用后，请在原生侧栏选择所列会话。软件不会发送消息。</value></data>
+  <data name="DirectLink" xml:space="preserve"><value>通过原会话 ID 请求打开。请在客户端确认上下文，软件不会发送消息。</value></data>
+  <data name="TransferCode" xml:space="preserve"><value>会话传输码</value></data>
+  <data name="TransferHint" xml:space="preserve"><value>上传后请安全保存传输码，切换客户端或关闭窗口会清空它。它是解密密钥，与项目配对码不同。只接收你自己生成的传输码。</value></data>
+  <data name="CopyTransfer" xml:space="preserve"><value>复制传输码</value></data>
+  <data name="Receive" xml:space="preserve"><value>下载并验证</value></data>
+  <data name="Restore" xml:space="preserve"><value>离线导入</value></data>
+  <data name="Undo" xml:space="preserve"><value>撤销上次导入</value></data>
+  <data name="ConfirmSend" xml:space="preserve"><value>确认上传到 {0}？只在看到上传成功并保存传输码后再关机。</value></data>
+  <data name="ConfirmRestore" xml:space="preserve"><value>请彻底退出对应客户端。仅导入自己生成的可信包。程序将先备份并校验，备份可能含其他会话的明文索引，保存在本机。是否继续？</value></data>
+  <data name="VisibleOnly" xml:space="preserve"><value>共 {0} 条可见问答。消息可能含敏感内容。不会传输项目文件、工具操作、附件或权限。</value></data>
+  <data name="GravityWarning" xml:space="preserve"><value>反重力使用原生二进制步骤，可能包含代码片段、工具结果、路径和敏感内容。不会读取项目文件。跨机兼容性仍在验证中。</value></data>
+  <data name="Working" xml:space="preserve"><value>正在处理，请稍候…</value></data>
+  <data name="SessionCount" xml:space="preserve"><value>找到 {0} 条可核对的本机会话。接收新会话时无需选择本机记录。</value></data>
+  <data name="Uploaded" xml:space="preserve"><value>已上传并读回核对。请先保存传输码再关机。远端包不会自动清理。</value></data>
+  <data name="TransferCopied" xml:space="preserve"><value>传输码已复制，请妥善保管并在使用后清理剪贴板。</value></data>
+  <data name="ReadyToImport" xml:space="preserve"><value>验证通过，尚未写入。请退出对应客户端后导入。{0} · {1}</value></data>
+  <data name="Imported" xml:space="preserve"><value>已写入本机。请在原客户端核对历史。备份目录为 {0}</value></data>
+  <data name="AlreadyHere" xml:space="preserve"><value>本机已包含这段历史，无需重复导入。</value></data>
+  <data name="ConfirmUndo" xml:space="preserve"><value>仅在原文件未变化时恢复上次导入前的状态。确认使用备份 {0}？</value></data>
+  <data name="Undone" xml:space="preserve"><value>已撤销上次导入。</value></data>
+  <data name="WrongTarget" xml:space="preserve"><value>项目、客户端或传输格式不匹配。</value></data>
+  <data name="WrongKey" xml:space="preserve"><value>验证失败，请核对项目配对码、传输码和数据完整性。</value></data>
+  <data name="Incomplete" xml:space="preserve"><value>会话未结束或缺少完整问答，请在原客户端完成一轮后再试。</value></data>
+  <data name="InvalidChat" xml:space="preserve"><value>会话数据不完整、格式不支持或超过 64 MiB。未导入。</value></data>
+  <data name="HistoryConflict" xml:space="preserve"><value>同一 ID 的项目或历史有分歧。未覆盖本机记录，请保留传输码和远端包。</value></data>
+  <data name="InvalidTransfer" xml:space="preserve"><value>传输码应为 64 位十六进制字符。</value></data>
+  <data name="OssRegion" xml:space="preserve"><value>请填写阿里云 OSS 地域 HTTPS Endpoint。</value></data>
+  <data name="UnsupportedVersion" xml:space="preserve"><value>未识别或未经核对的客户端版本，已暂停写入。</value></data>
+  <data name="MissingFolder" xml:space="preserve"><value>本机项目目录不存在。</value></data>
+  <data name="ClientBusy" xml:space="preserve"><value>客户端或数据库仍被占用，已暂停写入。</value></data>
+  <data name="BusyOrMissing" xml:space="preserve"><value>文件被占用、已变化或索引不可用。请确认客户端已完全退出、数据目录已初始化并且可访问。</value></data>
+  <data name="RegisterProject" xml:space="preserve"><value>请先在目标客户端打开此项目，建立唯一的本机工作区记录后再退出。</value></data>
+  <data name="TransferFailed" xml:space="preserve"><value>操作失败，请检查存储、授权、客户端版本和会话格式。</value></data>
+  <data name="ProviderUnavailable" xml:space="preserve"><value>无法安全匹配本机服务商的原会话。已有运行记录的 T3 线程仅支持明确关联的本机 Codex。</value></data>
+  <data name="T3Provider" xml:space="preserve"><value>回传到已有运行记录的 T3 线程时，还会备份并追加该线程在本机关联的 Codex 会话日志。请同时退出 T3 和 Codex。</value></data>
+  <data name="NativeAction" xml:space="preserve"><value>原生续聊</value></data>
+  <data name="Preview" xml:space="preserve"><value>预览会话</value></data>
+  <data name="UserRole" xml:space="preserve"><value>用户</value></data>
+  <data name="AssistantRole" xml:space="preserve"><value>助手</value></data>
+  <data name="GravitySteps" xml:space="preserve"><value>{0} 个原生步骤</value></data>
+  <data name="GravityReview" xml:space="preserve"><value>暂时无法预览二进制正文。请先在来源电脑的 Antigravity 中核对该会话。</value></data>
+  <data name="LocalPreview" xml:space="preserve"><value>仅在本机预览，未上传。</value></data>
+  <data name="ReadBackFailed" xml:space="preserve"><value>存储未返回一致的密文，上传尚未确认，请不要关机。</value></data>
+  <data name="CliLogin" xml:space="preserve"><value>使用本机阿里云 CLI 的 OAuth 登录</value></data>
+  <data name="CliHint" xml:space="preserve"><value>使用当前 OAuth 配置自动续期。未勾选时使用 OSS 环境变量。</value></data>
+  <data name="CliError" xml:space="preserve"><value>无法取得临时凭据。请核对本机阿里云 CLI 和当前 OAuth 登录状态。</value></data>
+</root>

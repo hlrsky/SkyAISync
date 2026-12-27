@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>SkyAISync.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <!-- 更新检查和界面共用程序集版本，发布时只改此处。 -->
+    <Version>0.2.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="SkyAISync.ico" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
+    <PackageReference Include="AlibabaCloud.OSS.V2" Version="0.4.0" />
+    <InternalsVisibleTo Include="SkyAISync.Tests" />
+  </ItemGroup>
+</Project>

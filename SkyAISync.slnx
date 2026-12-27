@@ -1,0 +1,5 @@
+<Solution>
+  <!-- 客户端和测试共用同一套发布配置。 -->
+  <Project Path="src/SkyAISync/SkyAISync.csproj" />
+  <Project Path="tests/SkyAISync.Tests/SkyAISync.Tests.csproj" />
+</Solution>
