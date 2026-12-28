@@ -196,7 +196,7 @@
   <data name="NoCommon" xml:space="preserve"><value>已连接两台电脑。暂未找到双方勾选的匹配项目，请检查 Git 远端或手动添加目录。</value></data>
   <data name="PairHelp" xml:space="preserve"><value>双方使用同一目录和密码，每分钟检查一次勾选的项目。两台电脑无需同时在线。导入前请退出目标 AI 客户端。</value></data>
   <data name="SyncPassword" xml:space="preserve"><value>个人同步密码</value></data>
-  <data name="PasswordLength" xml:space="preserve"><value>请输入 12 至 128 个字符。请使用独立的长密码，妥善保管，切勿填写云账号密码。</value></data>
+  <data name="PasswordLength" xml:space="preserve"><value>请输入 8 至 128 个字符。请单独设置同步密码，切勿填写云账号密码。</value></data>
   <data name="ConfirmPassword" xml:space="preserve"><value>再次输入同步密码</value></data>
   <data name="PasswordNew" xml:space="preserve"><value>此目录尚未设置同步密码。请核对上方目录，再次输入以创建。已有同步记录时请先检查目录。</value></data>
   <data name="PasswordMismatch" xml:space="preserve"><value>两次输入的密码不同，请重新确认。</value></data>

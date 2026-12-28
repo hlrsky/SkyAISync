@@ -196,7 +196,7 @@
   <data name="NoCommon" xml:space="preserve"><value>Both PCs are connected. Check the Git remotes or add a folder manually to match selected projects.</value></data>
   <data name="PairHelp" xml:space="preserve"><value>Use the same folder and password on both PCs. Selected projects are checked every minute. The PCs can connect at different times. Close the target AI client before importing.</value></data>
   <data name="SyncPassword" xml:space="preserve"><value>Personal sync password</value></data>
-  <data name="PasswordLength" xml:space="preserve"><value>Use 12 to 128 characters. Keep this password safe and separate from your cloud account password.</value></data>
+  <data name="PasswordLength" xml:space="preserve"><value>Use 8 to 128 characters. Keep this password safe and separate from your cloud account password.</value></data>
   <data name="ConfirmPassword" xml:space="preserve"><value>Confirm sync password</value></data>
   <data name="PasswordNew" xml:space="preserve"><value>No sync password was found here. Check the folder above before confirming. If you expected an existing password, verify the storage location first.</value></data>
   <data name="PasswordMismatch" xml:space="preserve"><value>The passwords do not match. Confirm the password again.</value></data>

@@ -12,7 +12,7 @@ No GitHub sign-in required. The unsigned per-user installer includes .NET 11. Be
 
 1. Prepare each local checkout and open it in the appropriate AI client on both PCs. Configure the same self-hosted HTTPS service or private OSS bucket and prefix. SkyAISync provides no storage. **Saved** confirms local settings only.
 2. Review detected Git projects. A common Git `origin` matches checkouts in different folders. Detected projects, including future matches, are selected by default. Uncheck any to exclude them. Chats transfer only for matching projects selected on both PCs.
-3. **Set sync password** → **Personal sync password** (12–128) → **Connect and enable**
+3. **Set sync password** → **Personal sync password** (8–128) → **Connect and enable**
    - **No sync password was found here** → **Confirm sync password** → **Create and enable**
    - [v0.4.2 → v0.4.3](README.md#从旧版升级) · **Manage sync** → **Switch to sync password**
    - **Use the same folder and password on both PCs. The PCs can connect at different times.**

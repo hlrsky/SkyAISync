@@ -18,11 +18,11 @@ internal static class PasswordSync
     // 密钥封装在版本标识后依次保存随机盐、随机数、认证标签和加密后的同步密钥。
     private const int SaltSize = 16, NonceSize = 12, TagSize = 16, KeySize = 32;
 
-    // 先查询当前目录。空目录需要界面再次确认密码并显式允许创建，否则返回 null 且不写云端。
+    // 创建和加入均接受 8 至 128 位非全空白密码。空目录需再次确认并允许创建，否则返回 null 且不写云端。
     internal static async Task<SyncPair?> ConnectAsync(StorageSettings storage, Transfer transfer, Guid device,
         string password, bool allHistory, bool create, CancellationToken stop)
     {
-        if (string.IsNullOrWhiteSpace(password) || password.Length is < 12 or > 128)
+        if (string.IsNullOrWhiteSpace(password) || password.Length is < 8 or > 128)
             throw new ArgumentException(UiText.Get("PasswordLength"));
         if (device == Guid.Empty) throw new InvalidDataException(UiText.Get("DeviceIdError"));
         var envelope = await transfer.FindAsync(Locator, stop);

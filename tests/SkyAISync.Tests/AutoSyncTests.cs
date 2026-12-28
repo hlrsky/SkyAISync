@@ -195,11 +195,27 @@ public sealed class AutoSyncTests : IDisposable
         Assert.AreEqual(primary.CatalogKey(left, false), saved.CatalogKey(right, true));
     }
 
-    // 密码过短或过长、读取被拒绝时，不能将位置视作空存储发起写入。
+    // 允许长度的两端都能创建并加入同一个目录，两台设备使用相同的同步密钥。
+    [TestMethod]
+    [DataRow(8)]
+    [DataRow(128)]
+    public async Task PasswordSync_AcceptsBothLengthLimitsForCreationAndJoin(int length)
+    {
+        var password = new string('8', length);
+        var owner = await Connect(Guid.NewGuid(), true, password);
+        var peer = await Connect(Guid.NewGuid(), false, password);
+        Assert.IsNotNull(owner);
+        Assert.IsNotNull(peer);
+        Assert.IsFalse(owner.Secondary);
+        Assert.IsTrue(peer.Secondary);
+        Assert.AreEqual(owner.CatalogKey(first, false), peer.CatalogKey(first, true));
+    }
+
+    // 7 位和 129 位均超出范围，校验失败或读取被拒绝时不得发起写入。
     [TestMethod]
     public async Task PasswordSync_InvalidLengthAndForbiddenReadNeverAttemptWrites()
     {
-        foreach (int length in new[] { 11, 129 })
+        foreach (int length in new[] { 7, 129 })
             await Assert.ThrowsAsync<ArgumentException>(() => Connect(Guid.NewGuid(), true, new string('x', length)));
         relay.Forbidden = true;
         await Assert.ThrowsAsync<HttpRequestException>(() => Connect(Guid.NewGuid(), create: true));
