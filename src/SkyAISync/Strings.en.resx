@@ -31,7 +31,7 @@
   <data name="CurrentVersion" xml:space="preserve"><value>Current version</value></data>
   <data name="ClientDetails" xml:space="preserve"><value>Details</value></data>
   <data name="AutoStart" xml:space="preserve"><value>Start with Windows</value></data>
-  <data name="AutoStartHint" xml:space="preserve"><value>Run in the system tray at sign-in. Paired PCs sync automatically.</value></data>
+  <data name="AutoStartHint" xml:space="preserve"><value>Run in the tray at sign-in and check for changes to synced chats.</value></data>
   <data name="StartupError" xml:space="preserve"><value>Check your permissions or an existing startup entry for another copy of the app.</value></data>
   <data name="ProjectsTitle" xml:space="preserve"><value>Projects and sessions</value></data>
   <data name="Bind" xml:space="preserve"><value>Add folder</value></data>
@@ -181,9 +181,9 @@
   <data name="FilterProjects" xml:space="preserve"><value>Filter by project name or folder</value></data>
   <data name="Search" xml:space="preserve"><value>Search</value></data>
   <data name="IncludeProject" xml:space="preserve"><value>Allow automatic sync for this project. Select it on both PCs to transfer chats.</value></data>
-  <data name="PairDevice" xml:space="preserve"><value>Pair PCs</value></data>
+  <data name="PairDevice" xml:space="preserve"><value>Set sync password</value></data>
   <data name="ManagePair" xml:space="preserve"><value>Manage sync</value></data>
-  <data name="SyncIntro" xml:space="preserve"><value>Git projects are detected automatically. Select projects and pair your PCs once.</value></data>
+  <data name="SyncIntro" xml:space="preserve"><value>Use the same storage folder and personal sync password on both PCs. Only matching projects selected on both PCs sync.</value></data>
   <data name="SyncReady" xml:space="preserve"><value>Waiting for the next check.</value></data>
   <data name="PausedHint" xml:space="preserve"><value>Resume to check selected projects again.</value></data>
   <data name="ScopeChanged" xml:space="preserve"><value>Project selection saved for the next sync.</value></data>
@@ -192,22 +192,31 @@
   <data name="SyncCounts" xml:space="preserve"><value>{0:HH:mm:ss}  ·  {1} matched projects  ·  {2} uploaded, {3} imported this run</value></data>
   <data name="SyncProblems" xml:space="preserve"><value>Waiting {0}, conflicts {1}, failed {2}. Close busy clients. Conflicting copies stay separate. {3}</value></data>
   <data name="SyncRetry" xml:space="preserve"><value>Sync incomplete. Check network and storage access. A retry is scheduled.</value></data>
-  <data name="AwaitPeer" xml:space="preserve"><value>Waiting for the other PC. Use the same storage location and device code on both PCs.</value></data>
-  <data name="NoCommon" xml:space="preserve"><value>Paired. No shared projects selected. Check Git remotes or add a folder manually.</value></data>
-  <data name="PairHelp" xml:space="preserve"><value>Use the same storage on both PCs. Every minute, selected projects sync with encryption. Import waits for clients to close and creates backups. New matching repositories are included by default.</value></data>
-  <data name="CreatePair" xml:space="preserve"><value>First PC · Enable and copy device code</value></data>
-  <data name="JoinHint" xml:space="preserve"><value>Second PC · Paste the device code</value></data>
-  <data name="JoinPair" xml:space="preserve"><value>Join and enable</value></data>
+  <data name="AwaitPeer" xml:space="preserve"><value>Waiting for the other PC. Use the same folder and personal sync password there.</value></data>
+  <data name="NoCommon" xml:space="preserve"><value>Both PCs are connected. Check the Git remotes or add a folder manually to match selected projects.</value></data>
+  <data name="PairHelp" xml:space="preserve"><value>Use the same folder and password on both PCs. Selected projects are checked every minute. The PCs can connect at different times. Close the target AI client before importing.</value></data>
+  <data name="SyncPassword" xml:space="preserve"><value>Personal sync password</value></data>
+  <data name="PasswordLength" xml:space="preserve"><value>Use 12 to 128 characters. Keep this password safe and separate from your cloud account password.</value></data>
+  <data name="ConfirmPassword" xml:space="preserve"><value>Confirm sync password</value></data>
+  <data name="PasswordNew" xml:space="preserve"><value>No sync password was found here. Check the folder above before confirming. If you expected an existing password, verify the storage location first.</value></data>
+  <data name="PasswordMismatch" xml:space="preserve"><value>The passwords do not match. Confirm the password again.</value></data>
+  <data name="PasswordInvalid" xml:space="preserve"><value>Wrong password or invalid encrypted data. Check the password and sync folder.</value></data>
+  <data name="PasswordStorageError" xml:space="preserve"><value>Could not connect. Check the network, folder and storage permissions, then try again.</value></data>
+  <data name="CheckingPassword" xml:space="preserve"><value>Checking the sync folder and password…</value></data>
+  <data name="ConnectPassword" xml:space="preserve"><value>Connect and enable</value></data>
+  <data name="CreatePassword" xml:space="preserve"><value>Create and enable</value></data>
+  <data name="PasswordActive" xml:space="preserve"><value>This PC uses a personal sync password. Enter it on the other PC using the same folder.</value></data>
+  <data name="LegacyPair" xml:space="preserve"><value>This PC still uses a legacy device pairing. Update both PCs, then switch each one to the same personal sync password.</value></data>
+  <data name="UpgradePair" xml:space="preserve"><value>Switch to sync password</value></data>
+  <data name="UpgradeHint" xml:space="preserve"><value>Switching matches local chats again and keeps the old encrypted objects. Switch the other PC as well.</value></data>
+  <data name="DeviceIdError" xml:space="preserve"><value>The local device ID is damaged. Restore your local settings backup first.</value></data>
   <data name="EnableSync" xml:space="preserve"><value>Enable automatic sync</value></data>
-  <data name="CopyInvite" xml:space="preserve"><value>Copy device code</value></data>
-  <data name="Disconnect" xml:space="preserve"><value>Unpair</value></data>
+  <data name="Disconnect" xml:space="preserve"><value>Disconnect this PC</value></data>
   <data name="IncludePast" xml:space="preserve"><value>Include all eligible past chats</value></data>
-  <data name="HistoryScope" xml:space="preserve"><value>Clear this to upload only new or updated chats with their prior context. Share the device code privately. It unlocks your chats.</value></data>
-  <data name="InviteCopied" xml:space="preserve"><value>Device code copied. Select Pair PCs on the second computer, paste the code and join. Keep it private.</value></data>
-  <data name="InvalidInvite" xml:space="preserve"><value>Invalid device code. Copy it again from the first PC.</value></data>
+  <data name="HistoryScope" xml:space="preserve"><value>Clear this to upload only new or updated chats with their prior context.</value></data>
   <data name="PairLocked" xml:space="preserve"><value>Cannot verify the key or encrypted data. Check your Windows account and storage settings.</value></data>
-  <data name="PairUsed" xml:space="preserve"><value>Another device uses this pairing. Unpair both PCs and create a new pair.</value></data>
-  <data name="DisconnectHint" xml:space="preserve"><value>Remove the local key and stop syncing? Remote data, the other PC’s key and local chats will remain. Pair both PCs with a new code next time.</value></data>
-  <data name="ChangeStorage" xml:space="preserve"><value>Changing storage unpairs this PC. Continue and pair again later?</value></data>
+  <data name="PairUsed" xml:space="preserve"><value>Both device slots are in use. Use an original PC or choose a new sync folder on both PCs.</value></data>
+  <data name="DisconnectHint" xml:space="preserve"><value>Remove the local key and stop syncing? Local chats, encrypted objects and the device slot will remain. Reconnecting requires the sync password. Old device codes cannot restore a disconnected legacy pairing.</value></data>
+  <data name="ChangeStorage" xml:space="preserve"><value>Changing storage disconnects this PC. Check the new folder and sync password. Continue?</value></data>
   <data name="SkippedHistory" xml:space="preserve"><value>  ·  {0} incomplete or unsupported records skipped</value></data>
 </root>

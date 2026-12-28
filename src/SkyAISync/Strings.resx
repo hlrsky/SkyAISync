@@ -31,7 +31,7 @@
   <data name="CurrentVersion" xml:space="preserve"><value>当前版本</value></data>
   <data name="ClientDetails" xml:space="preserve"><value>兼容详情</value></data>
   <data name="AutoStart" xml:space="preserve"><value>开机自动启动</value></data>
-  <data name="AutoStartHint" xml:space="preserve"><value>登录 Windows 后在托盘运行，配对后自动同步。</value></data>
+  <data name="AutoStartHint" xml:space="preserve"><value>登录 Windows 后在托盘运行，启用同步后自动检查。</value></data>
   <data name="StartupError" xml:space="preserve"><value>无法管理启动项，请检查当前用户权限或其他版本的启动项。</value></data>
   <data name="ProjectsTitle" xml:space="preserve"><value>项目与会话</value></data>
   <data name="Bind" xml:space="preserve"><value>手动添加</value></data>
@@ -181,9 +181,9 @@
   <data name="FilterProjects" xml:space="preserve"><value>按项目名或路径筛选</value></data>
   <data name="Search" xml:space="preserve"><value>搜索</value></data>
   <data name="IncludeProject" xml:space="preserve"><value>允许此项目自动同步。两台电脑都勾选才会传输。</value></data>
-  <data name="PairDevice" xml:space="preserve"><value>配对电脑</value></data>
+  <data name="PairDevice" xml:space="preserve"><value>设置同步密码</value></data>
   <data name="ManagePair" xml:space="preserve"><value>管理同步</value></data>
-  <data name="SyncIntro" xml:space="preserve"><value>已自动识别 Git 项目。勾选要同步的项目，两台电脑配对一次即可。</value></data>
+  <data name="SyncIntro" xml:space="preserve"><value>在两台电脑上选择同一存储目录，输入相同的个人同步密码。只同步双方勾选的匹配项目。</value></data>
   <data name="SyncReady" xml:space="preserve"><value>等待下一次检查。</value></data>
   <data name="PausedHint" xml:space="preserve"><value>恢复后继续检查已勾选项目的会话。</value></data>
   <data name="ScopeChanged" xml:space="preserve"><value>项目范围已保存，下次同步自动生效。</value></data>
@@ -192,22 +192,31 @@
   <data name="SyncCounts" xml:space="preserve"><value>{0:HH:mm:ss}  ·  匹配 {1} 个项目  ·  本轮上传 {2}，导入 {3}</value></data>
   <data name="SyncProblems" xml:space="preserve"><value>等待 {0}，分歧 {1}，失败 {2}。请退出占用的客户端，分歧会保留两份。{3}</value></data>
   <data name="SyncRetry" xml:space="preserve"><value>本轮未完成，请检查网络和存储授权。稍后会自动重试。</value></data>
-  <data name="AwaitPeer" xml:space="preserve"><value>等待另一台电脑加入。请确认两端存储位置相同，并使用同一个设备配对码。</value></data>
-  <data name="NoCommon" xml:space="preserve"><value>设备已配对。暂未找到两端都勾选的同一项目，请检查 Git 远端或手动添加目录。</value></data>
-  <data name="PairHelp" xml:space="preserve"><value>两台电脑使用同一存储。配对后每分钟检查一次双方勾选的项目，自动加密上传并在客户端退出后备份、导入。新增的同远端项目默认参与。</value></data>
-  <data name="CreatePair" xml:space="preserve"><value>第一台电脑 · 开启并复制设备配对码</value></data>
-  <data name="JoinHint" xml:space="preserve"><value>第二台电脑 · 粘贴设备配对码</value></data>
-  <data name="JoinPair" xml:space="preserve"><value>加入并开启</value></data>
+  <data name="AwaitPeer" xml:space="preserve"><value>等待另一台电脑连接。请在另一台电脑上选择同一存储目录，输入相同的个人同步密码。</value></data>
+  <data name="NoCommon" xml:space="preserve"><value>已连接两台电脑。暂未找到双方勾选的匹配项目，请检查 Git 远端或手动添加目录。</value></data>
+  <data name="PairHelp" xml:space="preserve"><value>双方使用同一目录和密码，每分钟检查一次勾选的项目。两台电脑无需同时在线。导入前请退出目标 AI 客户端。</value></data>
+  <data name="SyncPassword" xml:space="preserve"><value>个人同步密码</value></data>
+  <data name="PasswordLength" xml:space="preserve"><value>请输入 12 至 128 个字符。请使用独立的长密码，妥善保管，切勿填写云账号密码。</value></data>
+  <data name="ConfirmPassword" xml:space="preserve"><value>再次输入同步密码</value></data>
+  <data name="PasswordNew" xml:space="preserve"><value>此目录尚未设置同步密码。请核对上方目录，再次输入以创建。已有同步记录时请先检查目录。</value></data>
+  <data name="PasswordMismatch" xml:space="preserve"><value>两次输入的密码不同，请重新确认。</value></data>
+  <data name="PasswordInvalid" xml:space="preserve"><value>密码不正确或加密数据无法验证。请核对密码和同步目录。</value></data>
+  <data name="PasswordStorageError" xml:space="preserve"><value>连接未完成。请检查网络、同步目录和存储读写权限后重试。</value></data>
+  <data name="CheckingPassword" xml:space="preserve"><value>正在检查同步目录和密码…</value></data>
+  <data name="ConnectPassword" xml:space="preserve"><value>连接并开启</value></data>
+  <data name="CreatePassword" xml:space="preserve"><value>确认创建并开启</value></data>
+  <data name="PasswordActive" xml:space="preserve"><value>本机已使用个人同步密码。另一台电脑可在同一目录输入相同密码连接。</value></data>
+  <data name="LegacyPair" xml:space="preserve"><value>本机仍使用旧版设备配对。两台电脑均升级后，可分别改用相同的个人同步密码。</value></data>
+  <data name="UpgradePair" xml:space="preserve"><value>改用个人同步密码</value></data>
+  <data name="UpgradeHint" xml:space="preserve"><value>切换后重新匹配本机会话，旧版云端密文保留。另一台电脑也需切换。</value></data>
+  <data name="DeviceIdError" xml:space="preserve"><value>本机设备标识损坏，请先恢复本机设置备份。</value></data>
   <data name="EnableSync" xml:space="preserve"><value>启用自动同步</value></data>
-  <data name="CopyInvite" xml:space="preserve"><value>复制设备配对码</value></data>
-  <data name="Disconnect" xml:space="preserve"><value>解除配对</value></data>
+  <data name="Disconnect" xml:space="preserve"><value>断开本机</value></data>
   <data name="IncludePast" xml:space="preserve"><value>包括以前的全部可用会话</value></data>
-  <data name="HistoryScope" xml:space="preserve"><value>取消勾选后只上传此后新增或更新过的会话，包含完整上下文。配对码能解密会话，请私下传递。</value></data>
-  <data name="InviteCopied" xml:space="preserve"><value>设备配对码已复制。在第二台电脑上选择“配对电脑”，粘贴后加入。请勿公开此码。</value></data>
-  <data name="InvalidInvite" xml:space="preserve"><value>设备配对码无效，请从第一台电脑重新复制。</value></data>
+  <data name="HistoryScope" xml:space="preserve"><value>取消勾选后，本机只上传此后新增或更新的会话，包含完整上下文。</value></data>
   <data name="PairLocked" xml:space="preserve"><value>设备密钥或密文无法验证，请核对当前 Windows 用户和存储配置。</value></data>
-  <data name="PairUsed" xml:space="preserve"><value>配对位置已被其他设备使用。请在两台电脑解除配对后重新配对。</value></data>
-  <data name="DisconnectHint" xml:space="preserve"><value>移除本机密钥并停止自动同步。不会清除云端密文、另一台电脑的密钥或本机会话。重新配对时请在两端使用新码。</value></data>
-  <data name="ChangeStorage" xml:space="preserve"><value>更换存储会解除本机自动配对。请确认要更换，随后需重新配对。</value></data>
+  <data name="PairUsed" xml:space="preserve"><value>此目录的两个设备位置已占用。请使用原设备，或在两台电脑上选择新的同步目录。</value></data>
+  <data name="DisconnectHint" xml:space="preserve"><value>移除本机密钥并停止自动同步？本机会话、云端密文和设备位置都会保留。再次连接需要同步密码，旧版配对断开后无法用旧码恢复。</value></data>
+  <data name="ChangeStorage" xml:space="preserve"><value>更换存储会断开本机自动同步。请先确认新目录和同步密码，是否继续？</value></data>
   <data name="SkippedHistory" xml:space="preserve"><value>  ·  跳过未完成或不兼容的记录 {0} 条</value></data>
 </root>

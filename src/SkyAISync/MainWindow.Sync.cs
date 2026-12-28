@@ -54,6 +54,7 @@ public partial class MainWindow
         if (settings.Pair?.Enabled == true) SyncStatus.Text = UiText.Get("ScopeChanged");
     }
 
+    // 在密码登记或管理同步期间暂停后台任务，仅在用户确认且本地保存成功后启用新配置。
     private async void OnPair(object sender, RoutedEventArgs e)
     {
         if (settings is null) return;
@@ -61,14 +62,9 @@ public partial class MainWindow
         try
         {
             if (exiting) return;
-            var dialog = new PairWindow(settings) { Owner = this };
+            var dialog = new PairWindow(settings, store) { Owner = this };
             if (dialog.ShowDialog() != true) return;
-            bool created = settings.Pair is null && dialog.Result is { Secondary: false };
-            if (TrySave(settings with { Pair = dialog.Result }))
-            {
-                ShowSync();
-                if (created) MessageBox.Show(this, UiText.Get("InviteCopied"), UiText.Get("AutoSync"));
-            }
+            if (TrySave(settings with { Pair = dialog.Result })) ShowSync();
         }
         finally { ResumeSync(); }
         await StartCycle();
@@ -118,6 +114,7 @@ public partial class MainWindow
         return cycle;
     }
 
+    // 按本轮存储快照识别项目并同步，旧配对未连接对端时提示迁移，避免与密码同步混用。
     private async Task CycleAsync(StorageSettings snapshot)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(10));
@@ -153,7 +150,8 @@ public partial class MainWindow
                 return await engine.RunAsync(snapshot, verified.ToArray(), sources, stop);
             }, stop);
             if (settings != snapshot || exiting) return;
-            SyncStatus.Text = !result.Paired ? UiText.Get("AwaitPeer") : result.Shared == 0 ? UiText.Get("NoCommon") :
+            SyncStatus.Text = !result.Paired ? UiText.Get(snapshot.Pair!.UsesPassword ? "AwaitPeer" : "LegacyPair") :
+                result.Shared == 0 ? UiText.Get("NoCommon") :
                 UiText.Get("SyncCounts", DateTime.Now, result.Shared, result.Uploaded, result.Imported);
             if (result.Skipped > 0) SyncStatus.Text += UiText.Get("SkippedHistory", result.Skipped);
             if (result.Pending + result.Conflicts + result.Failed > 0)

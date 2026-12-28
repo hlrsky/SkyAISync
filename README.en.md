@@ -4,15 +4,18 @@
 
 SkyAISync is a standalone Windows x64 application for syncing AI conversations between two PCs running T3 Code, Codex, Antigravity or DeepSeek Harness. **No plugin is required. Bring your own storage.** Manage project files and uncommitted changes separately with Git or your usual tools.
 
-[Download the v0.4.2 installer](https://github.com/hlrsky/SkyAISync/releases/download/v0.4.2/SkyAISync-0.4.2-win-x64-Setup.exe) · [Releases and SHA-256 checksums](https://github.com/hlrsky/SkyAISync/releases)
+[Download the v0.4.3 installer](https://github.com/hlrsky/SkyAISync/releases/download/v0.4.3/SkyAISync-0.4.3-win-x64-Setup.exe) · [Releases and SHA-256 checksums](https://github.com/hlrsky/SkyAISync/releases/tag/v0.4.3)
 
 No GitHub sign-in required. The unsigned per-user installer includes .NET 11. Before upgrading, right-click the tray icon and select **Exit SkyAISync**. Upgrades and uninstall preserve settings and backups.
 
-## Pair once
+## [Set sync password](README.md#首次设置)
 
 1. Prepare each local checkout and open it in the appropriate AI client on both PCs. Configure the same self-hosted HTTPS service or private OSS bucket and prefix. SkyAISync provides no storage. **Saved** confirms local settings only.
 2. Review detected Git projects. A common Git `origin` matches checkouts in different folders. Detected projects, including future matches, are selected by default. Uncheck any to exclude them. Chats transfer only for matching projects selected on both PCs.
-3. On the first PC choose **Pair PCs → First PC · Enable and copy device code**. On the second choose **Pair PCs**, paste the code privately and select **Join and enable**. This code can decrypt chats. Keep it out of public issues, group chats and repositories.
+3. **Set sync password** → **Personal sync password** (12–128) → **Connect and enable**
+   - **No sync password was found here** → **Confirm sync password** → **Create and enable**
+   - [v0.4.2 → v0.4.3](README.md#从旧版升级) · **Manage sync** → **Switch to sync password**
+   - **Use the same folder and password on both PCs. The PCs can connect at different times.**
 4. **Include all eligible past chats** is on by default. Initial sync uploads readable completed conversations for matching projects. Allow for bandwidth and storage use. Turning this off limits local uploads to new and updated chats, including prior context. Existing uploads remain.
 
 **Missing a project?** Open its root in the client and rescan, or use **Add folder**. For a project without Git or a remote, copy the project code from the first PC and enter it on the other when adding the folder. Choose a checkout manually if several share one remote. A project code cannot decrypt chats.
@@ -23,13 +26,13 @@ After turn 12 on A, wait for a successful check and verified upload before shutt
 
 - Repeat sync preserves native IDs and skips duplicates. Only changed conversations get new full snapshots. Diverging histories stay separate. Deletion and archiving do not propagate.
 - Match the same client and entry point on both PCs. Antigravity desktop and CLI have separate indexes. Live models resumed chats both ways in native service or command-line tests for all four clients. Desktop sidebar flows still need verification. See [versions and limits](DESIGN.en.md).
-- Use **Manage sync** to pause, resume or unpair. Changing storage requires pairing again. Closing with × keeps the tray app running. Look under **Show hidden icons** and double-click to reopen. Sign-in startup is enabled by default and can be disabled in Settings.
+- Use **Manage sync** to pause, resume or **Disconnect this PC**. Closing with × keeps the tray app running. Look under **Show hidden icons** and double-click to reopen. Sign-in startup is enabled by default and can be disabled in Settings.
 - **Resume chat** still supports manual, individual transfers. After confirming upload, use the separate 64-character transfer code on the other PC to download, verify and confirm offline import. Automatic sync handles this step for you.
 
 ## Storage and safety
 
 - **Self-hosted HTTPS** must support PUT and GET of the original binary object at `skyaisync/v1/<key-digest>.sky` under your API root. Set `SKYAISYNC_RELAY_TOKEN` for optional Bearer authentication. Restrict read and write access. Automatic sync expects HTTP 404 for missing objects and support for `If-None-Match: *` on initial creation.
-- **Alibaba Cloud OSS** requires your own regional HTTPS endpoint and private bucket. A blank prefix uses `skyaisync/v1/` in the bucket. The prefix `team` uses `team/skyaisync/v1/`. Check the full folder on both PCs before pairing. A location change requires a new pairing and leaves old objects and permissions in place. Limit access to the sync folder.
+- **Alibaba Cloud OSS** requires your own regional HTTPS endpoint and private bucket. A blank prefix uses `skyaisync/v1/` in the bucket. The prefix `team` uses `team/skyaisync/v1/`. Check the full folder on both PCs before pairing. Limit access to the sync folder (`GetObject`, `PutObject`, [`AppendObject`](https://help.aliyun.com/zh/oss/developer-reference/appendobject)).
 - **OSS credentials** are selected independently on each PC. An authorization failure never switches to another source. The installer contains no accounts, bucket names, credentials or CLI.
   - **AccessKey**. Enter a RAM user's AccessKey ID and AccessKey Secret directly, without installing a CLI. Temporary credentials also require the STS token and manual renewal on expiry. Windows DPAPI protects the saved credentials for the current user and storage location. They are never shown again. Leave all fields blank to keep them at the same location or enter the full set to replace them.
   - **Environment**. Set `OSS_ACCESS_KEY_ID`, `OSS_ACCESS_KEY_SECRET` and optionally `OSS_SESSION_TOKEN` for the app process. Exit from the tray and restart the app after changes.

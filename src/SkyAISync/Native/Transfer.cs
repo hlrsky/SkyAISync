@@ -91,6 +91,20 @@ internal sealed class Transfer(StorageSettings settings, HttpClient? http = null
         if (!stored.AsSpan().SequenceEqual(bytes)) throw new InvalidDataException(UiText.Get("ReadBackFailed"));
     }
 
+    // 首次登记密码或设备时仅创建并读回。遇到并发占用返回 false，调用方必须重新读取并认证已有对象。
+    internal async Task<bool> TryCreateAsync(string code, byte[] bytes, CancellationToken stop)
+    {
+        try
+        {
+            await PutVerifiedAsync(code, bytes, stop, create: true);
+            return true;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Conflict
+            or System.Net.HttpStatusCode.PreconditionFailed) { return false; }
+        catch (OSS.OperationException ex) when (ex.InnerException is OSS.ServiceException { StatusCode: 409 }) { return false; }
+        catch (OSS.ServiceException ex) when (ex.StatusCode == 409) { return false; }
+    }
+
     internal async Task<byte[]?> FindAsync(string code, CancellationToken stop)
     {
         // 只有明确的 404 才表示对端尚未登记。授权失败或断网不能当成空目录写回。
@@ -154,8 +168,13 @@ internal sealed class Transfer(StorageSettings settings, HttpClient? http = null
         if (upload is not null)
         {
             using var stream = new MemoryStream(upload, writable: false);
-            await client.PutObjectAsync(new OSS.Models.PutObjectRequest
-            { Bucket = settings.Bucket, Key = key, Body = stream, ForbidOverwrite = create ? true : null }, default, stop);
+            // 版本控制桶会忽略 PutObject 的禁止覆盖标志。首次登记限定偏移为零，已存在的非空对象不能被覆盖。
+            if (create)
+                await client.AppendObjectAsync(new OSS.Models.AppendObjectRequest
+                { Bucket = settings.Bucket, Key = key, Body = stream, Position = 0 }, default, stop);
+            else
+                await client.PutObjectAsync(new OSS.Models.PutObjectRequest
+                { Bucket = settings.Bucket, Key = key, Body = stream }, default, stop);
             return [];
         }
         var result = await client.GetObjectAsync(new OSS.Models.GetObjectRequest

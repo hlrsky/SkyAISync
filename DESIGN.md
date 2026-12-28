@@ -2,6 +2,14 @@
 
 **简体中文** · [English](DESIGN.en.md) · [使用说明](README.md)
 
+## 0.4.3 个人同步密码
+
+- 每个同步目录用固定对象名定位一份加密的随机同步密钥。首次连接遇到 404 才允许再次确认并创建。后续连接必须验证密文，密码不参与对象命名。密码输错、数据损坏或权限不足时不会另建一组。
+- `SKYPW1` 使用随机 16 字节盐、[PBKDF2-HMAC-SHA256](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2) 60 万次迭代和 AES-256-GCM，采用 12 字节随机数、16 字节认证标签和版本标识作为附加认证数据。同步密钥在本机由 Windows DPAPI 保护。程序不落盘或上传明文密码。
+- 本地 `sync-device.id` 保存随机设备标识。用两个独立加密索引登记设备，先匹配原机，再尝试占用空位。HTTPS 通过 `If-None-Match: *` 条件创建。版本控制桶中 [PutObject](https://help.aliyun.com/zh/oss/developer-reference/putobject) 的禁止覆盖选项不生效，OSS 首次登记使用 [AppendObject](https://help.aliyun.com/zh/oss/developer-reference/appendobject) 的零偏移写入。并发冲突后重读并验证，日常更新仍使用 PutObject。
+- 旧配对可继续运行。两台电脑各自切换后，按当前勾选范围从本机重新同步，旧对象不删除也不自动迁移。CLI OAuth 的配置名和目录选择仅在本机保存。
+- 自动化测试使用模拟 HTTPS 存储，覆盖异步加入、并发创建、错误密码、第三台设备、断开重连、旧配对切换和双向续聊。下方早期版本的实机验证不涵盖本次新增的密码登记。
+
 ## 0.4.1 兼容 Codex 分页日志
 
 Codex 日志文件名可带有第二个 GUID。程序按索引中的会话 ID 定位文件，核对日志头中的会话 ID 和项目目录，再检查分页序号。追加时沿用原文件。如果索引已丢失但仍有同 ID 的日志，程序会停止导入，避免重复创建会话。

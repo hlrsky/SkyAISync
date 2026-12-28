@@ -9,6 +9,21 @@ public sealed class StorageTests : IDisposable
     private string FilePath => Path.Combine(temp.FullName, "storage.json");
     private static readonly StorageSettings Oss = new(StorageKind.Oss, "https://oss-cn-example.aliyuncs.com", "sample-bucket");
 
+    // 本地连接保存失败或断开后仍可凭同一标识找回索引，标识损坏时不自动抢占另一台的位置。
+    [TestMethod]
+    public void DeviceId_SurvivesStorageChangesAndRejectsCorruption()
+    {
+        var store = new SettingsStore(FilePath);
+        var id = store.GetDeviceId();
+        Assert.AreNotEqual(Guid.Empty, id);
+        store.Save(Oss);
+        Assert.AreEqual(id, new SettingsStore(FilePath).GetDeviceId());
+        var file = Path.Combine(temp.FullName, "sync-device.id");
+        File.WriteAllText(file, "damaged");
+        Assert.Throws<InvalidDataException>(() => store.GetDeviceId());
+        Assert.AreEqual("damaged", File.ReadAllText(file));
+    }
+
     // 从绑定的 CLI 配置改为手动授权时，只持久化加密的密钥，重启后不能沿用旧的 CLI 身份。
     [TestMethod]
     [DataRow("")]

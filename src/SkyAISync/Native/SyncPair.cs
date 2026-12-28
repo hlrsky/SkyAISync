@@ -8,41 +8,21 @@ using System.Threading.Tasks;
 
 namespace SkyAISync;
 
-// 一次配对只连接两台电脑。云端只存密文，配对密钥用当前 Windows 用户的 DPAPI 保护。
+// 两台电脑分别写入 A/B 索引。设备标识、加密密钥、历史范围与开关沿用旧版格式。
 internal sealed record SyncPair(Guid Device, bool Secondary, byte[] ProtectedSecret, DateTimeOffset Since, bool Enabled)
 {
+    // 已通过个人密码登记的设备为 true。旧版记录缺省为 false，仍使用原有索引和密钥。
+    public bool UsesPassword { get; init; }
+
     private static byte[] Scope(StorageSettings storage) => Encoding.UTF8.GetBytes(
         JsonSerializer.Serialize(new { storage.Kind, storage.Endpoint, storage.Bucket, storage.Prefix }));
 
-    public static SyncPair Create(StorageSettings storage, string? invitation, bool allHistory)
+    // 将共享密钥按 Windows 用户和存储位置保护，返回指定设备、索引方向和历史范围的本地记录。
+    internal static SyncPair Protect(StorageSettings storage, byte[] secret, Guid device, bool secondary, bool allHistory)
     {
-        byte[] secret = invitation is null ? RandomNumberGenerator.GetBytes(32) : Parse(invitation.Trim());
-        try
-        {
-            return new(Guid.NewGuid(), invitation is not null,
-                ProtectedData.Protect(secret, Scope(storage), DataProtectionScope.CurrentUser),
-                allHistory ? DateTimeOffset.MinValue : DateTimeOffset.UtcNow, true);
-        }
-        finally { CryptographicOperations.ZeroMemory(secret); }
-    }
-
-    private static string Encode(byte[] key) =>
-        "SKY1-" + Convert.ToHexString(key) + "-" + Convert.ToHexString(SHA256.HashData(key)[..4]);
-
-    private static byte[] Parse(string text)
-    {
-        if (text.Length != 78) throw new FormatException();
-        var key = Convert.FromHexString(text.AsSpan(5, 64));
-        if (!string.Equals(Encode(key), text, StringComparison.OrdinalIgnoreCase)) throw new FormatException();
-        return key;
-    }
-
-    public string Invitation(StorageSettings storage)
-    {
-        if (Secondary) throw new InvalidOperationException();
-        var secret = Open(storage);
-        try { return Encode(secret); }
-        finally { CryptographicOperations.ZeroMemory(secret); }
+        if (device == Guid.Empty || secret.Length != 32) throw new CryptographicException();
+        return new(device, secondary, ProtectedData.Protect(secret, Scope(storage), DataProtectionScope.CurrentUser),
+            allHistory ? DateTimeOffset.MinValue : DateTimeOffset.UtcNow, true);
     }
 
     private byte[] Open(StorageSettings storage)

@@ -4,42 +4,50 @@
         Title="{DynamicResource Ui.AutoSync}" Icon="SkyAISync.ico" Width="550" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Background="{StaticResource BgBase}"
         Foreground="{StaticResource TextPrimary}" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="14">
-    <!-- 设备密钥只在用户主动复制或粘贴时通过剪贴板传递。 -->
-    <StackPanel Margin="25">
-        <TextBlock FontSize="21" FontWeight="SemiBold" Text="{DynamicResource Ui.AutoSync}"/>
-        <TextBlock Text="{DynamicResource Ui.PairHelp}" Foreground="{StaticResource TextSecondary}"
-                   TextWrapping="Wrap" Margin="0,10,0,8"/>
-        <!-- 配对之前显示完整同步目录，便于两台电脑相互核对。 -->
-        <TextBlock x:Name="Destination" TextWrapping="Wrap" Margin="0,0,0,16"
-                   FontSize="13" Foreground="{StaticResource AccentText}"/>
-        <Border Background="{StaticResource BgSurface}" BorderBrush="{StaticResource Line}" BorderThickness="1"
-                CornerRadius="10" Padding="16">
-            <StackPanel>
-                <StackPanel x:Name="NewPair">
-                    <Button Content="{DynamicResource Ui.CreatePair}" Click="OnCreate" Style="{StaticResource Primary}"/>
-                    <TextBlock Text="{DynamicResource Ui.JoinHint}" Margin="0,18,0,8" TextWrapping="Wrap"/>
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="{DynamicResource Ui.JoinPair}" Click="OnJoin" Margin="8,0,0,0"/>
-                        <PasswordBox x:Name="Code" MaxLength="120" Padding="9,6" FontSize="13"
-                                     Background="{StaticResource BgInput}" Foreground="{StaticResource TextPrimary}"
-                                     BorderBrush="{StaticResource Line}" AutomationProperties.Name="{DynamicResource Ui.JoinHint}"/>
-                    </DockPanel>
+    <!-- 小屏幕允许滚动。密码仅在本机输入，不读取或写入剪贴板。 -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24">
+            <TextBlock FontSize="21" FontWeight="SemiBold" Text="{DynamicResource Ui.AutoSync}"/>
+            <TextBlock Text="{DynamicResource Ui.PairHelp}" Foreground="{StaticResource TextSecondary}"
+                       TextWrapping="Wrap" Margin="0,10,0,8"/>
+            <!-- 创建或加入之前显示实际同步目录，便于两端核对。 -->
+            <TextBlock x:Name="Destination" TextWrapping="Wrap" Margin="0,0,0,16"
+                       FontSize="13" Foreground="{StaticResource AccentText}"/>
+            <Border Background="{StaticResource BgSurface}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                    CornerRadius="10" Padding="16">
+                <StackPanel x:Name="Form">
+                    <StackPanel x:Name="NewPair">
+                        <TextBlock Text="{DynamicResource Ui.SyncPassword}" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                        <PasswordBox x:Name="Password" AutomationProperties.Name="{DynamicResource Ui.SyncPassword}"/>
+                        <TextBlock Text="{DynamicResource Ui.PasswordLength}" TextWrapping="Wrap" Margin="0,7,0,0"
+                                   Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
+                        <StackPanel x:Name="ConfirmFields" Visibility="Collapsed" Margin="0,12,0,0">
+                            <TextBlock Text="{DynamicResource Ui.PasswordNew}" TextWrapping="Wrap"
+                                       Foreground="{StaticResource Warning}" Margin="0,0,0,10"/>
+                            <TextBlock Text="{DynamicResource Ui.ConfirmPassword}" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                            <PasswordBox x:Name="Confirmation" AutomationProperties.Name="{DynamicResource Ui.ConfirmPassword}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="ManagePair" Visibility="Collapsed">
+                        <TextBlock x:Name="ModeHint" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{StaticResource TextSecondary}"/>
+                        <CheckBox x:Name="Active" Content="{DynamicResource Ui.EnableSync}"/>
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button x:Name="Upgrade" Content="{DynamicResource Ui.UpgradePair}" Click="OnUpgrade" Margin="0,0,10,0"/>
+                            <Button Content="{DynamicResource Ui.Disconnect}" Style="{StaticResource DangerSubtle}" Click="OnDisconnect"/>
+                        </WrapPanel>
+                    </StackPanel>
                 </StackPanel>
-                <StackPanel x:Name="ManagePair" Visibility="Collapsed">
-                    <CheckBox x:Name="Active" Content="{DynamicResource Ui.EnableSync}"/>
-                    <WrapPanel Margin="0,12,0,0">
-                        <Button x:Name="CopyInvite" Content="{DynamicResource Ui.CopyInvite}" Click="OnCopy" Margin="0,0,10,0"/>
-                        <Button Content="{DynamicResource Ui.Disconnect}" Style="{StaticResource DangerSubtle}" Click="OnDisconnect"/>
-                    </WrapPanel>
-                </StackPanel>
+            </Border>
+            <CheckBox x:Name="IncludePast" IsChecked="True" Content="{DynamicResource Ui.IncludePast}" Margin="0,18,0,8"/>
+            <TextBlock Text="{DynamicResource Ui.HistoryScope}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12.5"/>
+            <TextBlock x:Name="Notice" TextWrapping="Wrap" Foreground="{StaticResource AccentText}" Margin="0,10,0,0"
+                       AutomationProperties.LiveSetting="Polite" Style="{StaticResource CollapseWhenEmpty}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <Button Content="{DynamicResource Ui.Cancel}" IsCancel="True" Margin="0,0,8,0"/>
+                <Button x:Name="Connect" Content="{DynamicResource Ui.ConnectPassword}" IsDefault="True"
+                        Style="{StaticResource Primary}" Click="OnConnect"/>
+                <Button x:Name="SavePair" Content="{DynamicResource Ui.Save}" Style="{StaticResource Primary}" Click="OnSave"/>
             </StackPanel>
-        </Border>
-        <CheckBox x:Name="IncludePast" IsChecked="True" Content="{DynamicResource Ui.IncludePast}" Margin="0,18,0,8"/>
-        <TextBlock Text="{DynamicResource Ui.HistoryScope}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12.5"/>
-        <TextBlock x:Name="Notice" TextWrapping="Wrap" Foreground="{StaticResource AccentText}" Margin="0,10,0,0"/>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="{DynamicResource Ui.Cancel}" IsCancel="True" Margin="0,0,8,0"/>
-            <Button x:Name="SavePair" Content="{DynamicResource Ui.Save}" Style="{StaticResource Primary}" Click="OnSave"/>
         </StackPanel>
-    </StackPanel>
+    </ScrollViewer>
 </Window>

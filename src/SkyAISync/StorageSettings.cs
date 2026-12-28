@@ -80,6 +80,25 @@ internal sealed class SettingsStore(string file)
     internal static SettingsStore ForCurrentUser() => new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SkyAISync", "storage.json"));
 
+    // 首次登记前将随机设备标识单独落盘。断开、写入中断或重试仍可找回本机索引，不依赖机器名。
+    internal Guid GetDeviceId()
+    {
+        string path = Path.Combine(Path.GetDirectoryName(file)!, "sync-device.id");
+        if (!File.Exists(path))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temporary, Guid.NewGuid().ToString("N"));
+                File.Move(temporary, path);
+            }
+            finally { File.Delete(temporary); }
+        }
+        return Guid.TryParseExact(File.ReadAllText(path), "N", out var id) && id != Guid.Empty
+            ? id : throw new InvalidDataException(UiText.Get("DeviceIdError"));
+    }
+
     // 首次运行及配置损坏时都留在设置页，绝不回退到公共存储。
     public StorageSettings? Load()
     {

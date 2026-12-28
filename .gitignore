@@ -9,6 +9,8 @@ artifacts/
 # 设备配置、云凭据、会话包和发布签名材料只留在本机。
 storage.json
 storage.json.*
+sync-device.id
+sync-device.id.*.tmp
 *.dpapi
 language.txt
 .aliyun/
