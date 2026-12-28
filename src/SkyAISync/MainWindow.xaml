@@ -108,6 +108,24 @@
                                     </UniformGrid>
                                     <TextBlock x:Name="AuthHint" Margin="0,8,0,0" Foreground="{StaticResource Muted}"
                                                FontSize="12" TextWrapping="Wrap"/>
+                                    <!-- 只显示本机 OAuth 名称与来源，未选择时不预填默认账号。 -->
+                                    <StackPanel x:Name="CliFields" Visibility="Collapsed" Margin="0,10,0,0">
+                                        <TextBlock Text="{DynamicResource Ui.CliProfile}" FontSize="13" Margin="0,0,0,5"/>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Margin="10,0,0,0" Click="OnRefreshCli"
+                                                    Content="{DynamicResource Ui.CliRefresh}"/>
+                                            <Grid>
+                                                <ComboBox x:Name="CliChoice" DisplayMemberPath="DisplayName"
+                                                          AutomationProperties.Name="{DynamicResource Ui.CliProfile}"
+                                                          SelectionChanged="OnCliSelected" IsSynchronizedWithCurrentItem="False"/>
+                                                <TextBlock x:Name="CliPlaceholder" Margin="12,0,34,0" IsHitTestVisible="False"
+                                                           Text="{DynamicResource Ui.CliPlaceholder}" VerticalAlignment="Center"
+                                                           Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                            </Grid>
+                                        </DockPanel>
+                                        <TextBlock x:Name="CliNotice" Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{StaticResource Warning}" Style="{StaticResource CollapseWhenEmpty}"/>
+                                    </StackPanel>
                                     <StackPanel x:Name="AccessFields" Visibility="Collapsed" Margin="0,10,0,0">
                                         <StackPanel.Resources>
                                             <Style TargetType="PasswordBox">

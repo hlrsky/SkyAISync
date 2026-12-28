@@ -158,14 +158,22 @@
   <data name="AuthMethod" xml:space="preserve"><value>OSS credentials</value></data>
   <data name="EnvironmentAuth" xml:space="preserve"><value>Environment</value></data>
   <data name="EnvironmentHint" xml:space="preserve"><value>Reads OSS_ACCESS_KEY_ID, OSS_ACCESS_KEY_SECRET and optional OSS_SESSION_TOKEN from the current process.</value></data>
-  <data name="CliHint" xml:space="preserve"><value>Uses the active Alibaba Cloud CLI OAuth profile. Verify the account and bucket first.</value></data>
+  <data name="CliHint" xml:space="preserve"><value>Sync and renewal use only the selected profile, even if the Alibaba Cloud CLI default changes.</value></data>
+  <data name="CliProfile" xml:space="preserve"><value>CLI OAuth profile</value></data>
+  <data name="CliRefresh" xml:space="preserve"><value>Refresh list</value></data>
+  <data name="CliPlaceholder" xml:space="preserve"><value>Select a local profile</value></data>
+  <data name="CliUserProfile" xml:space="preserve"><value>{0} · User directory</value></data>
+  <data name="CliIsolatedProfile" xml:space="preserve"><value>{0} · Separate directory</value></data>
+  <data name="CliChoose" xml:space="preserve"><value>Select a CLI OAuth profile for sync and check the target bucket.</value></data>
+  <data name="CliEmpty" xml:space="preserve"><value>No OAuth profiles found. Sign in using the Alibaba Cloud CLI and refresh the list.</value></data>
+  <data name="CliMissing" xml:space="preserve"><value>The selected CLI profile is unavailable. Sign in again and refresh the list, or select another profile.</value></data>
   <data name="AccessHint" xml:space="preserve"><value>Use RAM credentials limited to the sync folder. Windows encrypts them locally for this user.</value></data>
   <data name="KeepAccessHint" xml:space="preserve"><value>Saved locally with encryption. Leave all fields blank to keep these credentials at this location. Re-enter the full set to change credentials or location.</value></data>
   <data name="StsToken" xml:space="preserve"><value>STS token (temporary credentials only)</value></data>
   <data name="AccessRequired" xml:space="preserve"><value>Enter both the AccessKey ID and AccessKey Secret.</value></data>
   <data name="AccessInvalid" xml:space="preserve"><value>Cannot use the saved OSS credentials. Enter them again in Settings.</value></data>
   <data name="SyncDestination" xml:space="preserve"><value>Sync folder  {0}</value></data>
-  <data name="CliError" xml:space="preserve"><value>Could not obtain temporary credentials. Check your Alibaba Cloud CLI installation and current OAuth login.</value></data>
+  <data name="CliError" xml:space="preserve"><value>Could not obtain temporary credentials. Check your Alibaba Cloud CLI installation and the selected profile’s OAuth login.</value></data>
   <data name="AutoSync" xml:space="preserve"><value>Automatic sync</value></data>
   <data name="SyncOn" xml:space="preserve"><value>Automatic sync is on</value></data>
   <data name="SyncOff" xml:space="preserve"><value>Automatic sync paused</value></data>

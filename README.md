@@ -33,7 +33,7 @@ SkyAISync 是一款独立的 Windows x64 应用，可在两台电脑之间同步
 - **OSS 授权方式** 由每台电脑独立选择。程序不会在授权失败时切换到其他账号。安装包不含账号、桶名、密钥或 CLI。
   - **AccessKey**。新用户可直接填写 RAM 用户的 AccessKey ID 和 AccessKey Secret，无需安装 CLI。临时凭据还需要 STS 安全令牌，过期后请手动更新。凭据由 Windows DPAPI 按当前用户和存储位置加密后保存。再次打开设置时不会回显。原位置三栏全部留空可保留凭据，更新时须填写完整一套。
   - **环境变量**。向应用进程提供 `OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET` 和可选的 `OSS_SESSION_TOKEN`。修改后请从托盘退出并重新启动应用。
-  - **CLI OAuth**。可选。将[阿里云 CLI](https://help.aliyun.com/zh/cli/install-update-alibaba-cloud-cli) 的 `aliyun.exe` 放在 `%LOCALAPPDATA%\SkyAISync\Tools`，通过[OAuth 登录](https://help.aliyun.com/zh/cli/oauth-credentials)并选中正确的配置。应用使用该 CLI 的当前账号。
+  - **CLI OAuth**。将[阿里云 CLI](https://help.aliyun.com/zh/cli/install-update-alibaba-cloud-cli) 的 `aliyun.exe` 放在 `%LOCALAPPDATA%\SkyAISync\Tools`，完成 [OAuth 登录](https://help.aliyun.com/zh/cli/oauth-credentials)后，在设置中刷新列表，选择配置并核对目标桶。列表区分用户目录 `%USERPROFILE%\.aliyun\config.json` 与独立目录 `%LOCALAPPDATA%\SkyAISync\Cli\.aliyun\config.json`。同步和续期固定使用所选目录与配置名，切换 CLI 默认账号不会改变选择。旧版仅启用 CLI 的用户需选择一次，配置丢失时请重新登录并刷新列表。
 - 每次上传一个完整加密包，最大 64 MiB。接收时只追加缺少的记录。自动模式断网后会重试，手动传输需自行重试。未成功上传就关机，另一台只能取得此前已上传的内容。分歧时保留本机记录及远端包，请保管对应传输码。请自行清理远端包、旧版本和剪贴板。
 - 文本会话可能含敏感信息。Antigravity 的二进制步骤还可能包含工具结果、代码片段和路径，无法预览正文，请先在来源客户端核对。只导入自己创建的可信包。
 - 配置保存在 `%LOCALAPPDATA%\SkyAISync\storage.json`。同目录的 `Backups` 会保存受影响文件的本地明文备份，可能包含其他会话的索引或正文，**不上传备份**。当前续聊窗口可撤销最后一次成功导入，要求客户端退出且相关文件未改变。确认无需回滚后自行清理备份。

@@ -9,6 +9,7 @@ public sealed class StorageTests : IDisposable
     private string FilePath => Path.Combine(temp.FullName, "storage.json");
     private static readonly StorageSettings Oss = new(StorageKind.Oss, "https://oss-cn-example.aliyuncs.com", "sample-bucket");
 
+    // 从绑定的 CLI 配置改为手动授权时，只持久化加密的密钥，重启后不能沿用旧的 CLI 身份。
     [TestMethod]
     [DataRow("")]
     [DataRow("temporary-example-token")]
@@ -17,13 +18,15 @@ public sealed class StorageTests : IDisposable
         // 仅使用虚构值，在隔离目录验证密文落盘、重启和临时令牌的传递。
         var store = new SettingsStore(FilePath);
         const string id = "sample-access-id", secret = "sample-access-secret";
-        store.Save((Oss with { UseAliyunCli = true }).WithOssAccess(id, secret, token));
+        var cli = Oss with { UseAliyunCli = true, CliProfile = new("sample", true) };
+        store.Save(cli.WithOssAccess(id, secret, token));
         string text = File.ReadAllText(FilePath);
         foreach (var value in new[] { id, secret, token }.Where(v => v.Length != 0))
             Assert.IsFalse(text.Contains(value));
         var loaded = store.Load();
         Assert.IsNotNull(loaded);
         Assert.IsFalse(loaded.UseAliyunCli);
+        Assert.IsNull(loaded.CliProfile);
         var access = OssAccess.Open(loaded).GetCredentials();
         Assert.AreEqual(id, access.AccessKeyId);
         Assert.AreEqual(secret, access.AccessKeySecret);
@@ -119,17 +122,47 @@ public sealed class StorageTests : IDisposable
         Assert.IsNotNull(loaded.Validate());
     }
 
+    // 旧版仅有 CLI 开关时应保留原始项目映射，要求重新选择配置才能保存或传输。
     [TestMethod]
-    public void Save_OssAndLocalMapping_SurviveRestart()
+    public void Load_UnboundCli_PreservesMappingButRequiresExplicitChoice()
     {
         var binding = new ProjectBinding(Guid.NewGuid(), temp.FullName, false);
-        var settings = new StorageSettings(StorageKind.Oss, "https://oss-cn-example-internal.aliyuncs.com", "abc", "sync/one") { Projects = [binding], UseAliyunCli = true };
+        var previous = Oss with { Projects = [binding], UseAliyunCli = true };
+        string original = System.Text.Json.JsonSerializer.Serialize(previous, new System.Text.Json.JsonSerializerOptions
+        {
+            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+        });
+        File.WriteAllText(FilePath, original);
+        var store = new SettingsStore(FilePath);
+        var loaded = store.Load();
+        Assert.IsNotNull(loaded);
+        Assert.IsTrue(loaded.UseAliyunCli);
+        Assert.IsNull(loaded.CliProfile);
+        Assert.AreEqual(binding, Assert.ContainsSingle(loaded.Projects));
+        Assert.IsNotNull(loaded.Validate());
+        Assert.Throws<ArgumentException>(() => store.Save(loaded));
+        Assert.AreEqual(original, File.ReadAllText(FilePath));
+    }
+
+    // 两个来源均须精确保存配置名和来源，重启后不能依赖用户当前的默认账号。
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Save_OssAndLocalMapping_SurviveRestart(bool isolated)
+    {
+        var binding = new ProjectBinding(Guid.NewGuid(), temp.FullName, false);
+        var settings = new StorageSettings(StorageKind.Oss, "https://oss-cn-example-internal.aliyuncs.com", "abc", "sync/one")
+        {
+            Projects = [binding], UseAliyunCli = true, CliProfile = new("sample account", isolated)
+        };
         Assert.AreEqual("cn-example", StorageSettings.OssRegion(new Uri(settings.Endpoint)));
         new SettingsStore(FilePath).Save(settings);
         var loaded = new SettingsStore(FilePath).Load();
         Assert.IsNotNull(loaded);
         Assert.AreEqual(StorageKind.Oss, loaded.Kind);
         Assert.IsTrue(loaded.UseAliyunCli);
+        Assert.AreEqual(settings.CliProfile, loaded.CliProfile);
+        Assert.IsNotNull((loaded with { UseAliyunCli = false }).Validate());
         Assert.AreEqual(settings.Endpoint, loaded.Endpoint);
         Assert.AreEqual(settings.Bucket, loaded.Bucket);
         Assert.AreEqual(settings.Prefix, loaded.Prefix);

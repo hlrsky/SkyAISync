@@ -128,6 +128,7 @@ internal sealed class Transfer(StorageSettings settings, HttpClient? http = null
         return await ReadLimitedAsync(stream, stop);
     }
 
+    // 使用本次存储快照的固定授权读写对象。上传返回空数组，下载返回密文，create 要求只创建新对象。
     private async Task<byte[]> OssAsync(string name, byte[]? upload, CancellationToken stop, bool create)
     {
         // 只将 OSS 签名请求发往用户选定的阿里云地域域名，禁止向任意主机发送临时凭据。
@@ -142,7 +143,7 @@ internal sealed class Transfer(StorageSettings settings, HttpClient? http = null
         {
             if (credentials is null || DateTimeOffset.UtcNow >= refreshAt)
             {
-                credentials = await AliyunLogin.GetAsync(stop);
+                credentials = await AliyunLogin.GetAsync(settings.CliProfile, stop);
                 refreshAt = DateTimeOffset.UtcNow.AddMinutes(1);
             }
             config.CredentialsProvider = credentials;

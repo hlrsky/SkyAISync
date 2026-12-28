@@ -158,14 +158,22 @@
   <data name="AuthMethod" xml:space="preserve"><value>OSS 授权方式</value></data>
   <data name="EnvironmentAuth" xml:space="preserve"><value>环境变量</value></data>
   <data name="EnvironmentHint" xml:space="preserve"><value>从当前进程读取 OSS_ACCESS_KEY_ID、OSS_ACCESS_KEY_SECRET 和可选的 OSS_SESSION_TOKEN。</value></data>
-  <data name="CliHint" xml:space="preserve"><value>使用本机阿里云 CLI 当前的 OAuth 账号。请先核对账号和目标桶。</value></data>
+  <data name="CliHint" xml:space="preserve"><value>同步和续期只使用所选配置，不跟随阿里云 CLI 默认账号切换。</value></data>
+  <data name="CliProfile" xml:space="preserve"><value>CLI OAuth 配置</value></data>
+  <data name="CliRefresh" xml:space="preserve"><value>刷新列表</value></data>
+  <data name="CliPlaceholder" xml:space="preserve"><value>选择本机配置</value></data>
+  <data name="CliUserProfile" xml:space="preserve"><value>{0} · 用户目录</value></data>
+  <data name="CliIsolatedProfile" xml:space="preserve"><value>{0} · 独立目录</value></data>
+  <data name="CliChoose" xml:space="preserve"><value>请选择用于同步的 CLI OAuth 配置，并核对目标桶。</value></data>
+  <data name="CliEmpty" xml:space="preserve"><value>未找到 OAuth 配置。请先用阿里云 CLI 登录，再刷新列表。</value></data>
+  <data name="CliMissing" xml:space="preserve"><value>所选 CLI 配置不可用。请重新登录后刷新列表，或选择其他配置。</value></data>
   <data name="AccessHint" xml:space="preserve"><value>使用仅可读写同步目录的 RAM 凭据。凭据由当前 Windows 用户加密保存在本机。</value></data>
   <data name="KeepAccessHint" xml:space="preserve"><value>已在本机加密保存。位置不变时可全部留空。更换凭据或存储位置时，请重新填写完整信息。</value></data>
   <data name="StsToken" xml:space="preserve"><value>STS 安全令牌（仅临时凭据需要）</value></data>
   <data name="AccessRequired" xml:space="preserve"><value>请同时填写 AccessKey ID 和 AccessKey Secret。</value></data>
   <data name="AccessInvalid" xml:space="preserve"><value>无法使用已保存的 OSS 凭据，请在设置中重新填写。</value></data>
   <data name="SyncDestination" xml:space="preserve"><value>同步目录  {0}</value></data>
-  <data name="CliError" xml:space="preserve"><value>无法取得临时凭据。请核对本机阿里云 CLI 和当前 OAuth 登录状态。</value></data>
+  <data name="CliError" xml:space="preserve"><value>无法取得临时凭据。请核对本机阿里云 CLI 和所选配置的 OAuth 登录状态。</value></data>
   <data name="AutoSync" xml:space="preserve"><value>自动同步</value></data>
   <data name="SyncOn" xml:space="preserve"><value>自动同步已开启</value></data>
   <data name="SyncOff" xml:space="preserve"><value>自动同步已暂停</value></data>

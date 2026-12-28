@@ -26,6 +26,7 @@ public partial class MainWindow : Window
 
     public MainWindow() : this(SettingsStore.ForCurrentUser()) { }
 
+    // 从本机设置创建主窗口，旧配置未绑定或已选 CLI 配置缺失时先要求修正，禁止启动自动传输。
     internal MainWindow(SettingsStore store)
     {
         this.store = store;
@@ -46,12 +47,12 @@ public partial class MainWindow : Window
         tray.Visible = true;
         Application.Current.SessionEnding += OnSessionEnding;
         settings = store.Load();
+        string? error = settings?.Validate();
         if (settings is null) EditStorage();
-        else if (settings.Validate() is string error)
+        else if (error is not null || settings.CliProfile?.IsAvailable() == false)
         {
-            // 配置升级保留既有项目绑定，只要求用户修正不能用于传输的地址。
             EditStorage();
-            StorageMessage.Text = error;
+            if (error is not null) StorageMessage.Text = error;
             CancelSettings.Visibility = Visibility.Collapsed;
         }
         else ShowDashboard();
@@ -82,6 +83,7 @@ public partial class MainWindow : Window
         ReadStartup(failed: !startup.Set(AutoStart.IsChecked == true));
     }
 
+    // 按用户的语言切换请求更新界面，重新生成配置来源说明时保留当前尚未保存的选择。
     private void OnLanguage(object sender, RoutedEventArgs e)
     {
         bool saved = UiText.Toggle(store.LanguageFile);
@@ -89,6 +91,7 @@ public partial class MainWindow : Window
         tray.ContextMenuStrip.Items[1].Text = UiText.Get("Exit");
         UpdatePanel.Visibility = Visibility.Collapsed;
         StorageMessage.Text = "";
+        if (Setup.IsVisible && UseCli.IsChecked == true) ReloadCliProfiles(CliChoice.SelectedItem as AliyunProfile);
         ReadStartup();
         if (Dashboard.Visibility == Visibility.Visible)
         {
@@ -98,6 +101,7 @@ public partial class MainWindow : Window
         if (!saved) MessageBox.Show(this, UiText.Get("LanguageError"), "SkyAISync");
     }
 
+    // 进入设置时重建授权列表，取消过的临时选择不得覆盖已经保存的配置来源。
     private void EditStorage()
     {
         ReadStartup();
@@ -109,6 +113,7 @@ public partial class MainWindow : Window
         Endpoint.Text = settings?.Endpoint ?? "";
         Bucket.Text = settings?.Bucket ?? "";
         Prefix.Text = settings?.Prefix ?? "";
+        CliChoice.ItemsSource = null;
         // 首次设置允许直接输入，升级后沿用原有授权方式。
         if (settings?.UseAliyunCli == true) UseCli.IsChecked = true;
         else if (settings is { Kind: StorageKind.Oss, ProtectedOssAccess: null }) UseEnvironment.IsChecked = true;
@@ -143,14 +148,44 @@ public partial class MainWindow : Window
         StorageMessage.Text = "";
     }
 
+    // 根据当前授权方式显示相应字段，只在选择 CLI 时枚举本机 OAuth 配置。
     private void RefreshAuth()
     {
         AccessFields.Visibility = UseAccess.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        CliFields.Visibility = UseCli.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (UseCli.IsChecked == true && CliChoice.ItemsSource is null) ReloadCliProfiles(settings?.CliProfile);
         string key = UseCli.IsChecked == true ? "CliHint" : UseEnvironment.IsChecked == true ? "EnvironmentHint" :
             settings?.ProtectedOssAccess is null ? "AccessHint" : "KeepAccessHint";
         AuthHint.SetResourceReference(TextBlock.TextProperty, "Ui." + key);
     }
 
+    // 按配置名和来源恢复原选择。文件丢失或无可选项时保留空选，并给出恢复提示。
+    private void ReloadCliProfiles(AliyunProfile? preferred)
+    {
+        var profiles = AliyunProfile.List();
+        CliChoice.ItemsSource = profiles;
+        CliChoice.IsEnabled = profiles.Length > 0;
+        CliChoice.SelectedItem = profiles.FirstOrDefault(p => p == preferred);
+        CliNotice.Text = CliChoice.SelectedItem is not null ? "" :
+            preferred is not null || settings?.CliProfile is not null ? UiText.Get("CliMissing") :
+            profiles.Length == 0 ? UiText.Get("CliEmpty") : "";
+    }
+
+    // 响应手动刷新，优先保留未保存的选择，重新登录后可以找回原来绑定的配置。
+    private void OnRefreshCli(object sender, RoutedEventArgs e)
+    {
+        StorageMessage.Text = "";
+        ReloadCliProfiles(CliChoice.SelectedItem as AliyunProfile ?? settings?.CliProfile);
+    }
+
+    // 根据下拉框的实际选择显示占位提示，明确选中后移除旧配置的错误信息。
+    private void OnCliSelected(object sender, SelectionChangedEventArgs e)
+    {
+        CliPlaceholder.Visibility = CliChoice.SelectedItem is null ? Visibility.Visible : Visibility.Collapsed;
+        if (CliChoice.SelectedItem is not null) CliNotice.Text = StorageMessage.Text = "";
+    }
+
+    // 合并用户填写的地址和授权，验证所选来源仍然可用，再等待旧传输结束并原子保存。
     private async void OnSaveStorage(object sender, RoutedEventArgs e)
     {
         string address = Endpoint.Text.Trim();
@@ -158,17 +193,24 @@ public partial class MainWindow : Window
             ? new StorageSettings(StorageKind.Oss, address, Bucket.Text.Trim(), Prefix.Text.Trim().TrimEnd('/'))
             : new StorageSettings(StorageKind.Https, address);
         bool same = next.SameLocation(settings);
+        bool cli = next.Kind == StorageKind.Oss && UseCli.IsChecked == true;
         // 切换存储不能把自动授权带入另一个桶或服务。
         next = next with
         {
             Projects = Bindings,
-            UseAliyunCli = next.Kind == StorageKind.Oss && UseCli.IsChecked == true,
+            UseAliyunCli = cli,
+            CliProfile = cli ? CliChoice.SelectedItem as AliyunProfile : null,
             Pair = same ? settings?.Pair : null,
             Excluded = settings?.Excluded ?? []
         };
         if (next.Validate() is string error)
         {
             StorageMessage.Text = error;
+            return;
+        }
+        if (next.CliProfile?.IsAvailable() == false)
+        {
+            ReloadCliProfiles(next.CliProfile);
             return;
         }
         if (next.Kind == StorageKind.Oss && UseAccess.IsChecked == true)

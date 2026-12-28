@@ -10,10 +10,12 @@ using AlibabaCloud.OSS.V2.Credentials;
 
 namespace SkyAISync;
 
-// 只读取 CLI 当前 OAuth 配置中的临时凭据。长期令牌和续期由官方工具管理。
+// 只读取用户明确选中的 OAuth 配置。长期令牌和续期由官方工具管理。
 internal static class AliyunLogin
 {
+    // name 与 mode 用于校验来源；其余字段是 OSS 签名所需的临时凭据及过期时间，不写入存储设置。
     private sealed record Profile(
+        [property: JsonPropertyName("name")] string? Name,
         [property: JsonPropertyName("mode")] string? Mode,
         [property: JsonPropertyName("access_key_id")] string? Id,
         [property: JsonPropertyName("access_key_secret")] string? Secret,
@@ -22,16 +24,15 @@ internal static class AliyunLogin
 
     private static InvalidDataException Unavailable() => new(UiText.Get("CliError"));
 
-    internal static async Task<StaticCredentialsProvider> GetAsync(CancellationToken stop)
+    // 在调用方的取消期限内取得所选配置的临时凭据。来源消失时禁止改读当前账号。
+    internal static async Task<StaticCredentialsProvider> GetAsync(AliyunProfile? selected, CancellationToken stop)
     {
-        // 不搜索项目目录或 PATH，避免执行不受信任的同名程序。
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "SkyAISync", "Tools", "aliyun.exe");
+        if (selected is null || !selected.IsAvailable()) throw new InvalidDataException(UiText.Get("CliMissing"));
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
         timeout.CancelAfter(TimeSpan.FromSeconds(35));
         try
         {
-            return await ResolveAsync(command => RunAsync(path, command, timeout.Token));
+            return await ResolveAsync(selected, start => RunAsync(start, timeout.Token));
         }
         catch (Exception ex) when (ex is Win32Exception or IOException or JsonException or UnauthorizedAccessException)
         {
@@ -40,15 +41,20 @@ internal static class AliyunLogin
         }
     }
 
-    internal static async Task<StaticCredentialsProvider> ResolveAsync(Func<string, Task<byte[]>> run)
+    // 读取和续期共用同一个配置选择。调用器返回 CLI 输出，处理完立即擦除原始字节。
+    internal static async Task<StaticCredentialsProvider> ResolveAsync(AliyunProfile selected,
+        Func<ProcessStartInfo, Task<byte[]>> run)
     {
+        if (!AliyunProfile.ValidName(selected.Name)) throw Unavailable();
+
+        // 首读与续期后复读都必须返回指定名称的 OAuth 配置，防止 CLI 忽略参数或回退。
         async Task<Profile> ReadAsync()
         {
-            byte[] bytes = await run("configure get");
+            byte[] bytes = await run(Command(selected, "configure", "get"));
             try
             {
                 var profile = JsonSerializer.Deserialize<Profile>(bytes);
-                return profile?.Mode == "OAuth" ? profile : throw Unavailable();
+                return profile?.Mode == "OAuth" && profile.Name == selected.Name ? profile : throw Unavailable();
             }
             finally { Array.Clear(bytes); }
         }
@@ -57,7 +63,7 @@ internal static class AliyunLogin
         if (profile.Expiry <= DateTimeOffset.UtcNow.AddMinutes(2).ToUnixTimeSeconds())
         {
             // 只读身份请求会触发 CLI 自己的续期流程，响应中的身份信息无需保留。
-            Array.Clear(await run("sts GetCallerIdentity"));
+            Array.Clear(await run(Command(selected, "sts", "GetCallerIdentity")));
             profile = await ReadAsync();
         }
         if (profile.Expiry <= DateTimeOffset.UtcNow.ToUnixTimeSeconds() ||
@@ -66,10 +72,14 @@ internal static class AliyunLogin
         return new StaticCredentialsProvider(profile.Id, profile.Secret, profile.Token);
     }
 
-    private static async Task<byte[]> RunAsync(string path, string command, CancellationToken stop)
+    // 只调用固定目录中的官方 CLI。按参数传入名称和路径，避免空格、引号改变命令含义。
+    private static ProcessStartInfo Command(AliyunProfile selected, string service, string action)
     {
-        var start = new ProcessStartInfo(path, command)
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SkyAISync", "Tools", "aliyun.exe");
+        var start = new ProcessStartInfo(path)
         {
+            ArgumentList = { service, action, "--profile", selected.Name, "--config-path", selected.ConfigFile },
             WorkingDirectory = Path.GetDirectoryName(path)!,
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -79,9 +89,22 @@ internal static class AliyunLogin
         };
         foreach (var key in new[] { "OSS_ACCESS_KEY_ID", "OSS_ACCESS_KEY_SECRET", "OSS_SESSION_TOKEN",
             "SKYAISYNC_GITHUB_TOKEN", "SKYAISYNC_RELAY_TOKEN", "ALIBABA_CLOUD_ACCESS_KEY_ID",
-            "ALIBABA_CLOUD_ACCESS_KEY_SECRET", "ALIBABA_CLOUD_SECURITY_TOKEN" })
+            "ALIBABA_CLOUD_ACCESS_KEY_SECRET", "ALIBABA_CLOUD_SECURITY_TOKEN", "ALIBABA_CLOUD_PROFILE",
+            "ALIBABACLOUD_PROFILE", "ALICLOUD_PROFILE", "ALIBABA_CLOUD_IGNORE_PROFILE", "ALIBABA_CLOUD_CONFIG_FILE",
+            "ALIBABA_CLOUD_CREDENTIALS_FILE", "ALIBABA_CLOUD_ENDPOINT" })
             start.Environment.Remove(key);
 
+        // Windows CLI 还会从主目录定位配置与续期缓存，只修改子进程，保留系统和项目环境。
+        var home = AliyunProfile.Home(selected.Isolated);
+        string drive = Path.GetPathRoot(home)!.TrimEnd(Path.DirectorySeparatorChar);
+        start.Environment["HOMEDRIVE"] = drive;
+        start.Environment["HOMEPATH"] = home[drive.Length..];
+        return start;
+    }
+
+    // 执行已限定配置的 CLI 命令，返回标准输出供解析，丢弃错误详情并在取消时回收子进程。
+    private static async Task<byte[]> RunAsync(ProcessStartInfo start, CancellationToken stop)
+    {
         using var process = Process.Start(start) ?? throw Unavailable();
         process.StandardInput.Close();
         using var buffer = new MemoryStream();

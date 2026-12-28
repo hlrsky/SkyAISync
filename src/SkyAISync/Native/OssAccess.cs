@@ -17,6 +17,7 @@ internal static class OssAccess
         settings.Prefix
     });
 
+    // 以输入的 RAM 凭据生成加密配置，同位置可保留原密文。切换为手填时同时解除 CLI 选择。
     public static StorageSettings WithOssAccess(this StorageSettings settings, string id, string secret, string token,
         StorageSettings? previous = null)
     {
@@ -25,7 +26,7 @@ internal static class OssAccess
             settings.SameLocation(previous))
         {
             _ = Open(previous);
-            return settings with { UseAliyunCli = false, ProtectedOssAccess = previous.ProtectedOssAccess };
+            return settings with { UseAliyunCli = false, CliProfile = null, ProtectedOssAccess = previous.ProtectedOssAccess };
         }
         if (settings.Kind != StorageKind.Oss || string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(secret))
             throw new ArgumentException(UiText.Get("AccessRequired"));
@@ -36,6 +37,7 @@ internal static class OssAccess
             return settings with
             {
                 UseAliyunCli = false,
+                CliProfile = null,
                 ProtectedOssAccess = ProtectedData.Protect(clear, Scope(settings), DataProtectionScope.CurrentUser)
             };
         }

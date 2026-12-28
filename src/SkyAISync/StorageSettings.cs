@@ -17,6 +17,8 @@ internal sealed record StorageSettings(StorageKind Kind, string Endpoint, string
     public Guid[] Excluded { get; init; } = [];
     // 兼容旧版配置。未启用 CLI 且没有手填密文时，沿用环境变量。
     public bool UseAliyunCli { get; init; }
+    // 仅记录本机选定的 CLI 配置名与来源，不保存 OAuth 令牌。旧版本没有此项，升级后需手动选择。
+    public AliyunProfile? CliProfile { get; init; }
     public byte[]? ProtectedOssAccess { get; init; }
 
     public bool SameLocation(StorageSettings? other) => other is not null && Kind == other.Kind &&
@@ -31,7 +33,8 @@ internal sealed record StorageSettings(StorageKind Kind, string Endpoint, string
         return match.Success && uri.IsDefaultPort ? match.Groups[1].Value : null;
     }
 
-    public string? Validate(bool requireRegion = true)
+    // 返回首个配置错误。仅加载旧文件时允许待修正的地域和未绑定的 CLI，保存和传输必须完整校验。
+    public string? Validate(bool allowLegacy = false)
     {
         if (!Enum.IsDefined(Kind))
             return UiText.Get("ChooseStorage");
@@ -48,14 +51,18 @@ internal sealed record StorageSettings(StorageKind Kind, string Endpoint, string
             return UiText.Get("InvalidEndpoint");
 
         if (Kind == StorageKind.Https)
-            return Bucket == "" && Prefix == "" && !UseAliyunCli && ProtectedOssAccess is null
+            return Bucket == "" && Prefix == "" && !UseAliyunCli && CliProfile is null && ProtectedOssAccess is null
                 ? null : UiText.Get("OnlyRoot");
 
         if (ProtectedOssAccess is not null && (UseAliyunCli || ProtectedOssAccess.Length == 0))
             return UiText.Get("AccessInvalid");
+        if (CliProfile is not null && (!UseAliyunCli || !AliyunProfile.ValidName(CliProfile.Name)))
+            return UiText.Get("AccessInvalid");
+        if (UseAliyunCli && CliProfile is null && !allowLegacy)
+            return UiText.Get("CliChoose");
         if (uri.AbsolutePath != "/")
             return UiText.Get("OnlyEndpoint");
-        if (requireRegion && OssRegion(uri) is null)
+        if (!allowLegacy && OssRegion(uri) is null)
             return UiText.Get("OssRegion");
         if (Bucket is null || !Regex.IsMatch(Bucket, @"\A[a-z0-9][a-z0-9-]{1,61}[a-z0-9]\z"))
             return UiText.Get("InvalidBucket");
@@ -80,8 +87,8 @@ internal sealed class SettingsStore(string file)
         try
         {
             var settings = JsonSerializer.Deserialize<StorageSettings>(File.ReadAllBytes(file), Options);
-            // 旧版只校验地址格式。允许加载旧映射以便修正地域，保存和传输仍执行完整校验。
-            return settings is not null && settings.Validate(requireRegion: false) is null ? settings : null;
+            // 保留旧映射和配对，待用户修正地域或明确选择 CLI 配置后再恢复传输。
+            return settings is not null && settings.Validate(allowLegacy: true) is null ? settings : null;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
