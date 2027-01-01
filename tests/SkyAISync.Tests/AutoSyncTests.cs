@@ -161,6 +161,41 @@ public sealed class AutoSyncTests : IDisposable
         }
     }
 
+    // Codex 可能只有同号分页索引，既不能把它当成空会话，也不能清掉已接收的对端包。
+    [TestMethod]
+    public async Task AutoSync_IndexWithoutRolloutKeepsRemotePacketWithoutAcknowledging()
+    {
+        var client = b with { Kind = ClientKind.Codex };
+        string file = Path.Combine(b.Root, "sessions", $"rollout-test-{chat.Id}.jsonl");
+        using (var db = NativeDb.Open(client.Index, true))
+        {
+            db.Execute("""
+                CREATE TABLE threads(id TEXT, name TEXT, title TEXT, cwd TEXT, rollout_path TEXT, archived INTEGER, updated_at INTEGER);
+                INSERT INTO threads VALUES(@p0, NULL, 'local', @p1, @p2, 0, 1)
+                """, chat.Id, b.Project.Folder, file);
+        }
+        var packet = Packet.Seal(chat with { Kind = client.Kind });
+        var digest = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(chat.Lines)));
+        var item = new SyncItem(new(a.Project.Key, client.Kind, 1, chat.Id), digest, packet.Code, null);
+        var key = first.Pair!.CatalogKey(first, false);
+        var catalog = new SyncCatalog(first.Pair.Device, [a.Project.Key], [item]);
+        var sender = new Transfer(first, transport);
+        await sender.PutVerifiedAsync(packet.Code, packet.Bytes, default);
+        await sender.PutVerifiedAsync(key, catalog.Encrypt(key), default);
+        var cache = new PendingPackets(temp.CreateSubdirectory("partial").FullName);
+        var receiver = new Transfer(second, transport);
+        var engine = new AutoSync(receiver, Edit, cache);
+        var result = await engine.RunAsync(second, [b.Project], [new(client.Kind, b.Root)], default);
+        Assert.AreEqual(1, result.Pending);
+        Assert.AreEqual(1, result.MissingRollouts);
+        Assert.AreEqual(1, result.Cached);
+        Assert.AreEqual(0, result.Imported);
+        Assert.IsFalse(File.Exists(file));
+        CollectionAssert.AreEqual(packet.Bytes, cache.Read(packet.Code));
+        var mine = await SyncCatalog.ReadAsync(receiver, second.Pair!.CatalogKey(second, false), default);
+        Assert.IsEmpty(mine!.Items);
+    }
+
     // 本机仍持有原生写锁时不能提前确认已导入。释放后应能在下一轮正常接收。
     [TestMethod]
     public async Task AutoSync_BusyClientIsReportedUntilItsWriteLeaseIsReleased()

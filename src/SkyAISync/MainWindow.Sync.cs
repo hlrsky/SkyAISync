@@ -160,6 +160,9 @@ public partial class MainWindow
                 SyncStatus.Text += Environment.NewLine + UiText.Get("SyncProblems", result.Pending,
                     result.Conflicts, result.Failed, result.ProblemProject ?? "");
             if (result.Cached > 0) SyncStatus.Text += Environment.NewLine + UiText.Get("SyncCached", result.Cached);
+            // 同号分页索引可能还有原生历史，单纯退出客户端无法恢复缺失的日志。
+            if (result.MissingRollouts > 0)
+                SyncStatus.Text += Environment.NewLine + UiText.Get("SyncMissingRollouts", result.MissingRollouts);
             AppendClients("SyncCloseClients", result.BusyClients);
             AppendClients("SyncUnsupportedClients", result.UnsupportedClients);
             AppendClients("SyncMissingClients", result.MissingClients);

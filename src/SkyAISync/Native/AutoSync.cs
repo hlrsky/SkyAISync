@@ -19,6 +19,7 @@ internal sealed class SyncReport
     public int Pending { get; set; }
     // 已下载的密文仍计入等待，必须实际落入原生客户端后才算导入。
     public int Cached { get; set; }
+    public int MissingRollouts { get; set; }
     public int Conflicts { get; set; }
     public int Failed { get; set; }
     public int Skipped { get; set; }
@@ -125,8 +126,18 @@ internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImpo
                         // 删除、归档和取消项目同步都不传播。也不把本机已移除的会话反复导回来。
                         if (entry is null && previous is not null) continue;
                         string? stamp = Revision(client, entry);
-                        // 索引未及时清理的 Codex 记录没有原生日志，不能当作空对话，也不能尝试覆盖。
-                        if (client.Kind == ClientKind.Codex && entry is not null && stamp is null) continue;
+                        // 分页索引有时保留了问答却没有完整日志。只接收对端密文，禁止凭索引重建或覆盖。
+                        if (client.Kind == ClientKind.Codex && entry is not null && stamp is null)
+                        {
+                            if (remote is not null && remote.Digest != previous?.Digest && remote.Code != previous?.Previous)
+                            {
+                                if (pending is not null) deferred.Add((client, remote));
+                                report.Pending++;
+                                report.MissingRollouts++;
+                                report.ProblemProject = project.Name;
+                            }
+                            continue;
+                        }
                         if (entry is not null && previous is null && remote is null &&
                             !Eligible(entry, pair.Since)) continue;
 

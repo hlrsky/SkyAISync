@@ -194,6 +194,7 @@
   <data name="CliSignInRequired" xml:space="preserve"><value>Alibaba Cloud CLI OAuth authorization has expired or been revoked. Sign in again with the same profile, then select Sync now. You do not need to pair again.</value></data>
   <data name="SyncCloseClients" xml:space="preserve"><value>Quit {0} completely. Import will resume once the database is free.</value></data>
   <data name="SyncCached" xml:space="preserve"><value>Encrypted chats downloaded to this PC and waiting for import: {0}.</value></data>
+  <data name="SyncMissingRollouts" xml:space="preserve"><value>Codex chats with a local index but no log: {0}. The index is preserved until the original logs are available for comparison.</value></data>
   <data name="SyncUnsupportedClients" xml:space="preserve"><value>Import paused for untested versions of {0}. Check for SkyAISync updates.</value></data>
   <data name="SyncMissingClients" xml:space="preserve"><value>Index or project missing in {0}. Open the project in the client, then quit it.</value></data>
   <data name="SyncRetry" xml:space="preserve"><value>Sync incomplete. Check network and storage access. A retry is scheduled.</value></data>
