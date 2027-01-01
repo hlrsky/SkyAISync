@@ -24,6 +24,15 @@ internal static class AliyunLogin
 
     private static InvalidDataException Unavailable() => new(UiText.Get("CliError"));
 
+    // 只传递已知的本地化提示，不让命令行中的账号、请求地址或令牌进入同步报告。
+    internal static bool IsLoginError(Exception error) => error is InvalidDataException &&
+        (error.Message == UiText.Get("CliMissing") || error.Message == UiText.Get("CliError") ||
+         error.Message == UiText.Get("CliSignInRequired"));
+
+    // 命令失败时由这里统一选择安全的错误提示。
+    internal static InvalidDataException CommandFailed(ReadOnlySpan<byte> error) =>
+        error.IndexOf("invalid_grant"u8) >= 0 ? new(UiText.Get("CliSignInRequired")) : Unavailable();
+
     // 在调用方的取消期限内取得所选配置的临时凭据。来源消失时禁止改读当前账号。
     internal static async Task<StaticCredentialsProvider> GetAsync(AliyunProfile? selected, CancellationToken stop)
     {
@@ -102,22 +111,33 @@ internal static class AliyunLogin
         return start;
     }
 
-    // 执行已限定配置的 CLI 命令，返回标准输出供解析，丢弃错误详情并在取消时回收子进程。
+    // 只检查错误流开头的协议错误码。持续排空剩余输出，避免子进程因管道写满而挂起。
+    private static async Task<int> ReadErrorAsync(Stream source, byte[] prefix, CancellationToken stop)
+    {
+        int count = await source.ReadAtLeastAsync(prefix, prefix.Length, throwOnEndOfStream: false, stop);
+        await source.CopyToAsync(Stream.Null, stop);
+        return count;
+    }
+
+    // 执行已限定配置的 CLI 命令，返回标准输出供解析，在取消时回收子进程并清空两份缓冲。
     private static async Task<byte[]> RunAsync(ProcessStartInfo start, CancellationToken stop)
     {
         using var process = Process.Start(start) ?? throw Unavailable();
         process.StandardInput.Close();
         using var buffer = new MemoryStream();
+        var error = new byte[4096];
         try
         {
+            var readError = ReadErrorAsync(process.StandardError.BaseStream, error, stop);
             await Task.WhenAll(process.StandardOutput.BaseStream.CopyToAsync(buffer, stop),
-                process.StandardError.BaseStream.CopyToAsync(Stream.Null, stop), process.WaitForExitAsync(stop));
-            if (process.ExitCode != 0) throw Unavailable();
+                readError, process.WaitForExitAsync(stop));
+            if (process.ExitCode != 0) throw CommandFailed(error.AsSpan(0, await readError));
             return buffer.ToArray();
         }
         finally
         {
             if (!process.HasExited) process.Kill();
+            Array.Clear(error);
             Array.Clear(buffer.GetBuffer());
         }
     }

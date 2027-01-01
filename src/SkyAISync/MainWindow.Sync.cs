@@ -26,6 +26,7 @@ public partial class MainWindow
     private bool suspended;
     private ProjectBinding[] detected = [];
     private AutoSync? automatic;
+    private bool loginNoticeShown;
 
     private ProjectBinding[] AllProjects => Bindings.Concat(detected.Where(p => !Bindings.Any(b =>
         b.Key == p.Key || ProjectIndex.Matches(b.Folder, p.Folder)))).ToArray();
@@ -140,7 +141,7 @@ public partial class MainWindow
             }
 
             // 手动指定的 Git 目录也要重新核对远端，避免目录换仓后沿用旧身份。
-            var engine = automatic ??= new AutoSync(new Transfer(snapshot));
+            var engine = automatic ??= new AutoSync(new Transfer(snapshot), pending: PendingPackets.ForCurrentUser());
             var result = await Task.Run(async () =>
             {
                 var verified = projects.ToList();
@@ -150,6 +151,7 @@ public partial class MainWindow
                 return await engine.RunAsync(snapshot, verified.ToArray(), sources, stop);
             }, stop);
             if (settings != snapshot || exiting) return;
+            loginNoticeShown = false;
             SyncStatus.Text = !result.Paired ? UiText.Get(snapshot.Pair!.UsesPassword ? "AwaitPeer" : "LegacyPair") :
                 result.Shared == 0 ? UiText.Get("NoCommon") :
                 UiText.Get("SyncCounts", DateTime.Now, result.Shared, result.Uploaded, result.Imported);
@@ -157,22 +159,48 @@ public partial class MainWindow
             if (result.Pending + result.Conflicts + result.Failed > 0)
                 SyncStatus.Text += Environment.NewLine + UiText.Get("SyncProblems", result.Pending,
                     result.Conflicts, result.Failed, result.ProblemProject ?? "");
+            if (result.Cached > 0) SyncStatus.Text += Environment.NewLine + UiText.Get("SyncCached", result.Cached);
+            AppendClients("SyncCloseClients", result.BusyClients);
+            AppendClients("SyncUnsupportedClients", result.UnsupportedClients);
+            AppendClients("SyncMissingClients", result.MissingClients);
         }
         catch (OperationCanceledException) when (exiting || suspended || settings != snapshot) { }
         catch (Exception ex)
         {
+            if (settings != snapshot || exiting || suspended) return;
             // 不向界面泄露云服务异常中的凭据、请求地址或会话内容。
             SyncStatus.Text = ex switch
             {
                 CryptographicException => UiText.Get("PairLocked"),
+                _ when AliyunLogin.IsLoginError(ex) => ex.Message,
                 InvalidDataException when ex.Message == UiText.Get("PairUsed") => ex.Message,
                 _ => UiText.Get(enabled ? "SyncRetry" : "ScanFailed")
             };
+            // 后台每分钟重试，同一次登录失效只通知一次。成功后再次失效可重新通知。
+            if (!loginNoticeShown && AliyunLogin.IsLoginError(ex) && !IsVisible)
+            {
+                loginNoticeShown = true;
+                tray.ShowBalloonTip(5000, "SkyAISync", SyncStatus.Text, System.Windows.Forms.ToolTipIcon.Warning);
+            }
         }
         finally
         {
             cycleStop = null;
             RunNow.IsEnabled = true;
         }
+    }
+
+    // 等待原因按客户端列出，避免把版本不兼容或未登记项目误报为进程占用。
+    private void AppendClients(string key, System.Collections.Generic.HashSet<ClientKind> clients)
+    {
+        if (clients.Count == 0) return;
+        var names = clients.Order().Select(kind => kind switch
+        {
+            ClientKind.T3 => "T3 Code",
+            ClientKind.Dsh => "DeepSeek Harness",
+            ClientKind.Codex when key == "SyncCloseClients" => "Codex / ChatGPT",
+            _ => kind.ToString()
+        });
+        SyncStatus.Text += Environment.NewLine + UiText.Get(key, string.Join(UiText.Chinese ? "、" : ", ", names));
     }
 }

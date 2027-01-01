@@ -190,7 +190,12 @@
   <data name="Discovering" xml:space="preserve"><value>Detecting Git projects in local clients…</value></data>
   <data name="SyncRunning" xml:space="preserve"><value>Checking projects and chats on both PCs. Wait for completion before shutting down.</value></data>
   <data name="SyncCounts" xml:space="preserve"><value>{0:HH:mm:ss}  ·  {1} matched projects  ·  {2} uploaded, {3} imported this run</value></data>
-  <data name="SyncProblems" xml:space="preserve"><value>Waiting {0}, conflicts {1}, failed {2}. Close busy clients. Conflicting copies stay separate. {3}</value></data>
+  <data name="SyncProblems" xml:space="preserve"><value>Waiting {0}, conflicts {1}, failed {2}. Conflicting copies stay separate. {3}</value></data>
+  <data name="CliSignInRequired" xml:space="preserve"><value>Alibaba Cloud CLI OAuth authorization has expired or been revoked. Sign in again with the same profile, then select Sync now. You do not need to pair again.</value></data>
+  <data name="SyncCloseClients" xml:space="preserve"><value>Quit {0} completely. Import will resume once the database is free.</value></data>
+  <data name="SyncCached" xml:space="preserve"><value>Encrypted chats downloaded to this PC and waiting for import: {0}.</value></data>
+  <data name="SyncUnsupportedClients" xml:space="preserve"><value>Import paused for untested versions of {0}. Check for SkyAISync updates.</value></data>
+  <data name="SyncMissingClients" xml:space="preserve"><value>Index or project missing in {0}. Open the project in the client, then quit it.</value></data>
   <data name="SyncRetry" xml:space="preserve"><value>Sync incomplete. Check network and storage access. A retry is scheduled.</value></data>
   <data name="AwaitPeer" xml:space="preserve"><value>Waiting for the other PC. Use the same folder and personal sync password there.</value></data>
   <data name="NoCommon" xml:space="preserve"><value>Both PCs are connected. Check the Git remotes or add a folder manually to match selected projects.</value></data>

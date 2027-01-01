@@ -10,6 +10,25 @@ public sealed class AliyunLoginTests
     // 独立目录下的虚构配置，名称带空格以验证传给 CLI 时仍是单个参数。
     private static readonly AliyunProfile Selected = new("sample account", true);
 
+    // 续期被拒应明确要求用户重新登录，普通网络错误不能误报过期或泄露命令输出。
+    [TestMethod]
+    public async Task RejectedRefresh_RequiresSignInWithoutExposingCliOutput()
+    {
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => AliyunLogin.ResolveAsync(Selected, start =>
+        {
+            if (start.ArgumentList[0] == "configure") return Task.FromResult(Profile(0));
+            throw AliyunLogin.CommandFailed("OAuth: invalid_grant, refresh token expired; private-data"u8);
+        }));
+        Assert.AreNotEqual(UiText.Get("CliError"), error.Message);
+        Assert.AreEqual(UiText.Get("CliSignInRequired"), error.Message);
+        Assert.IsTrue(AliyunLogin.IsLoginError(error));
+        Assert.DoesNotContain("private-data", error.Message);
+        var network = AliyunLogin.CommandFailed("dial tcp: timeout; private-data"u8);
+        Assert.AreEqual(UiText.Get("CliError"), network.Message);
+        Assert.IsTrue(AliyunLogin.IsLoginError(network));
+        Assert.IsFalse(AliyunLogin.IsLoginError(new InvalidDataException("private-data")));
+    }
+
     // 根据过期时间和配置名模拟 CLI 输出的 UTF-8 字节，不读取真实账号。
     private static byte[] Profile(long expiry, string name = "sample account") => Encoding.UTF8.GetBytes($$"""
         {"name":"{{name}}","mode":"OAuth","access_key_id":"test","access_key_secret":"dummy","sts_token":"temporary","sts_expiration":{{expiry}}}

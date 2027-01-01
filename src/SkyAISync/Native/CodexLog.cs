@@ -177,8 +177,17 @@ internal static class CodexLog
                     if (turn is not null) Emit("event_msg", new { type = "task_complete", turn_id = turn });
                     turn = Guid.NewGuid().ToString();
                     Emit("event_msg", new { type = "task_started", turn_id = turn });
-                    Emit("event_msg", new { type = "user_message", message = line.Text, images = Array.Empty<string>() });
                 }
+                // 分页时间线只从完成事件恢复消息。每条消息只写一种界面事件，避免与旧格式重复。
+                if (nextOrdinal.HasValue)
+                {
+                    string id = Guid.NewGuid().ToString();
+                    object item = user
+                        ? new { type = "UserMessage", id, content = new[] { new { type = "text", text = line.Text, text_elements = Array.Empty<object>() } } }
+                        : new { type = "AgentMessage", id, content = new[] { new { type = "Text", text = line.Text } }, phase = "final_answer" };
+                    Emit("event_msg", new { type = "item_completed", thread_id = chat.Id, turn_id = turn, item });
+                }
+                else if (user) Emit("event_msg", new { type = "user_message", message = line.Text, images = Array.Empty<string>() });
                 else Emit("event_msg", new { type = "agent_message", message = line.Text });
                 Emit("response_item", new
                 {

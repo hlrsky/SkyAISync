@@ -190,7 +190,12 @@
   <data name="Discovering" xml:space="preserve"><value>正在从本机客户端识别 Git 项目…</value></data>
   <data name="SyncRunning" xml:space="preserve"><value>正在核对两台电脑的项目和会话，请等待完成后再关机。</value></data>
   <data name="SyncCounts" xml:space="preserve"><value>{0:HH:mm:ss}  ·  匹配 {1} 个项目  ·  本轮上传 {2}，导入 {3}</value></data>
-  <data name="SyncProblems" xml:space="preserve"><value>等待 {0}，分歧 {1}，失败 {2}。请退出占用的客户端，分歧会保留两份。{3}</value></data>
+  <data name="SyncProblems" xml:space="preserve"><value>等待 {0}，分歧 {1}，失败 {2}。分歧会保留两份。{3}</value></data>
+  <data name="CliSignInRequired" xml:space="preserve"><value>阿里云 CLI 的 OAuth 授权已失效。请用原配置重新登录，再点“立即同步”。无需重新配对。</value></data>
+  <data name="SyncCloseClients" xml:space="preserve"><value>请完全退出 {0}，待数据库释放后将自动导入。</value></data>
+  <data name="SyncCached" xml:space="preserve"><value>等待导入的会话中，已有 {0} 条加密下载到本机。</value></data>
+  <data name="SyncUnsupportedClients" xml:space="preserve"><value>尚未验证 {0} 的当前版本，已暂停导入。请检查 SkyAISync 更新。</value></data>
+  <data name="SyncMissingClients" xml:space="preserve"><value>找不到 {0} 的索引或项目。请先用对应客户端打开项目，再退出客户端。</value></data>
   <data name="SyncRetry" xml:space="preserve"><value>本轮未完成，请检查网络和存储授权。稍后会自动重试。</value></data>
   <data name="AwaitPeer" xml:space="preserve"><value>等待另一台电脑连接。请在另一台电脑上选择同一存储目录，输入相同的个人同步密码。</value></data>
   <data name="NoCommon" xml:space="preserve"><value>已连接两台电脑。暂未找到双方勾选的匹配项目，请检查 Git 远端或手动添加目录。</value></data>

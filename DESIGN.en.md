@@ -2,6 +2,13 @@
 
 [简体中文](DESIGN.md) · **English** · [User guide](README.en.md)
 
+## Pending imports and compatibility in 0.4.4
+
+- After uploads, automatic sync prefetches blocked imports for projects selected on both PCs. Only verified ciphertext is cached under `%LOCALAPPDATA%\SkyAISync\Pending`, named by object digest. Each cycle removes unneeded packets. Import still requires the latest online catalog, target and content checks. Corrupt packets are downloaded again. Prefetch does not acknowledge import.
+- Consecutive automatic additions to the same T3 or Codex index share a verified backup within one cycle. External changes trigger a fresh backup. Manual undo remains separate. If Codex leaves WAL and shared memory files, SQLite can checkpoint on close after exclusive file checks. Busy indexes stay protected.
+- T3 Code `0.1.19-nightly.20270101.7111` passed writes and native projection reads on a fresh copy of the installed schema. Active runs are deferred. Interrupted progress updates no longer block subsequent complete replies.
+- The bundled service in Codex `26.1218.14179.0` passed paginated append, resume and simulated continuation. New paginated messages use `item_completed`. History views may refresh on first resume. DeepSeek Harness `0.4.0-rc.2` passed two-way append, cold reads and lock checks with the JSONL v4 storage module. These checks used synthetic chats and did not cover desktop sidebars or live model replies.
+
 ## Codex paginated logs in 0.4.1
 
 Codex log filenames can include a second GUID. SkyAISync checks the indexed conversation ID against the filename and log header, verifies the project directory and page ordinals, and appends to the original file. If a matching log exists without an index entry, import stops to avoid creating a duplicate.

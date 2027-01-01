@@ -22,6 +22,10 @@ No GitHub sign-in required. The unsigned per-user installer includes .NET 11. Be
 
 ## Switching PCs
 
+The 0.4.4 source build shows downloads and imports separately. While the target client is busy, SkyAISync can cache up to 512 MiB of verified ciphertext. Quit the listed clients and leave SkyAISync running in the tray. The next cycle checks the remote catalog and packets again before import. Large initial imports may take several cycles. Reopen the client after import.
+
+If the tray reports expired Alibaba Cloud CLI authorization, repeat [OAuth sign-in](https://help.aliyun.com/en/cli/oauth-credentials) with the same profile and configuration directory, then select **Sync now**. Signing into the console alone does not authorize the CLI. Keep the existing pairing and sync password.
+
 After turn 12 on A, wait for a successful check and verified upload before shutting down. Tray sync checks every minute. Use **Sync now** to check immediately. B can receive updates while A is offline. Fully quit the target AI client so the next cycle can back up and import the chat. Reopen the same conversation for turn 13. Repeat when switching back. Historical messages are never automatically sent or executed.
 
 - Repeat sync preserves native IDs and skips duplicates. Only changed conversations get new full snapshots. Diverging histories stay separate. Deletion and archiving do not propagate.

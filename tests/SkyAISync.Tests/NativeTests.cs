@@ -34,6 +34,9 @@ public sealed class NativeTests : IDisposable
     [DataRow("0.1.19-nightly.20261227.6860", false)]
     [DataRow("0.1.19-nightly.20261227.6872", true)]
     [DataRow("0.1.19-nightly.20261227.6873", false)]
+    // 已在 RedmiG 的实际表结构副本及随包投影读取模块中验证。
+    [DataRow("0.1.19-nightly.20270101.7111", true)]
+    [DataRow("0.1.19-nightly.20270101.7112", false)]
     [DataRow("0.1.19", false)]
     [DataRow(null, false)]
     public void T3_OnlyTestedBuildsMayImport(string? version, bool allowed)
@@ -41,6 +44,113 @@ public sealed class NativeTests : IDisposable
         // 版本号不做范围比较，避免一次 Nightly 验证意外放开所有后续构建。
         Assert.AreEqual(allowed, OfflineImport.SupportsVersion(ClientKind.T3, version));
         Assert.IsFalse(OfflineImport.SupportsVersion(ClientKind.Codex, version));
+    }
+
+    // 按本次隔离往返实测的桌面版本开放，邻近的未测版本仍需拒绝写入。
+    [TestMethod]
+    [DataRow("26.1218.14179.0", true, false)]
+    [DataRow("26.1218.14180.0", false, false)]
+    [DataRow("0.4.0-rc.2", false, true)]
+    [DataRow("0.4.0-rc.3", false, false)]
+    public void OnlyVerifiedCodexAndDshVersionsMayImport(string version, bool codex, bool dsh)
+    {
+        Assert.AreEqual(codex, OfflineImport.SupportsVersion(ClientKind.Codex, version));
+        Assert.AreEqual(dsh, OfflineImport.SupportsVersion(ClientKind.Dsh, version));
+    }
+
+    // 进度消息可以先于整轮完成，运行期间不能发布截断的问答。
+    [TestMethod]
+    public void T3_ActiveRunBlocksExportUntilCompletion()
+    {
+        var client = Client(ClientKind.T3);
+        Seed(client);
+        var chat = Sample(client.Kind);
+        Edit(client).Apply(chat);
+        using (var db = NativeDb.Open(client.Index, true))
+            db.Execute("INSERT INTO orchestration_v2_projection_runs VALUES(@p0,NULL)", Id);
+        Assert.Throws<InvalidDataException>(() => client.Read(Id));
+        using (var db = NativeDb.Open(client.Index, true))
+            db.Execute("UPDATE orchestration_v2_projection_runs SET completed_at='done'");
+        CollectionAssert.AreEqual(chat.Lines, client.Read(Id).Lines);
+    }
+
+    // 历史轮次被打断的进度消息不应阻塞后续完整问答；中断的正式答复仍然不可用。
+    [TestMethod]
+    public void T3_OnlyInterruptedProgressCanBeSkippedBeforeCompletedAnswer()
+    {
+        var client = Client(ClientKind.T3);
+        Seed(client);
+        var chat = Sample(client.Kind);
+        Edit(client).Apply(chat);
+        using (var db = NativeDb.Open(client.Index, true))
+        {
+            db.Execute("""
+                UPDATE orchestration_v2_projection_turn_items SET ordinal=3 WHERE type='assistant_message';
+                INSERT INTO orchestration_v2_projection_turn_items VALUES
+                    ('progress',@p0,2,'assistant_message','interrupted','now','{"phase":"commentary","text":"partial"}')
+                """, Id);
+        }
+        CollectionAssert.AreEqual(chat.Lines, client.Read(Id).Lines);
+        using (var db = NativeDb.Open(client.Index, true))
+            db.Execute("UPDATE orchestration_v2_projection_turn_items SET payload_json='{}' WHERE turn_item_id='progress'");
+        Assert.Throws<InvalidDataException>(() => client.Read(Id));
+    }
+
+    // 原生服务正常退出后可能仍有已提交的 WAL。只允许 SQLite 在独占检查通过后自行收尾。
+    [TestMethod]
+    public void Codex_IdleWalPreservesCommittedRowsAndRejectsActiveConnections()
+    {
+        var client = Client(ClientKind.Codex);
+        Seed(client);
+        var chat = Sample(client.Kind);
+        string copy = root.CreateSubdirectory("wal").FullName;
+        var files = new[] { client.Index, client.Index + "-wal", client.Index + "-shm" };
+        using (var db = NativeDb.Open(client.Index, true))
+        {
+            db.Execute("PRAGMA journal_mode=WAL; CREATE TABLE retained(id INTEGER); INSERT INTO retained VALUES(7);");
+            foreach (var file in files) File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
+            Assert.Throws<IOException>(() => Edit(client).Apply(chat));
+            Assert.AreEqual(7L, db.Value("SELECT id FROM retained"));
+        }
+        foreach (var file in files) File.Copy(Path.Combine(copy, Path.GetFileName(file)), file, true);
+        Assert.Throws<IOException>(() => Edit(client, () => throw new IOException()).Apply(chat));
+        Assert.IsTrue(File.Exists(client.Index + "-wal"));
+        var edit = Edit(client);
+        Assert.IsTrue(edit.Apply(chat));
+        Assert.IsFalse(File.Exists(client.Index + "-wal"));
+        CollectionAssert.AreEqual(chat.Lines, client.Read(Id).Lines);
+        edit.Undo();
+        using var restored = NativeDb.Open(client.Index);
+        Assert.AreEqual(7L, restored.Value("SELECT id FROM retained"));
+        Assert.AreEqual(0L, restored.Value("SELECT count(*) FROM threads"));
+    }
+
+    // 同一轮导入数百条会话不应重复保留整库；用户自行改动数据库后必须重新备份。
+    [TestMethod]
+    public void AutomaticImport_ReusesOnlyContinuousVerifiedIndexSnapshots()
+    {
+        var client = Client(ClientKind.T3);
+        Seed(client);
+        var original = File.ReadAllBytes(client.Index);
+        var batch = new Dictionary<string, OfflineImport.IndexSnapshot>();
+        void Add()
+        {
+            var edit = Edit(client);
+            edit.Batch = batch;
+            Assert.IsTrue(edit.Apply(Sample(client.Kind) with { Id = Guid.NewGuid().ToString() }));
+        }
+        string[] Copies() => Directory.GetFiles(root.FullName, "statev2.sqlite", SearchOption.AllDirectories)
+            .Where(p => p != client.Index).ToArray();
+        Add();
+        Add();
+        var first = Assert.ContainsSingle(Copies());
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(first));
+        using (var db = NativeDb.Open(client.Index, true)) db.Execute("PRAGMA user_version=41");
+        var modified = File.ReadAllBytes(client.Index);
+        Add();
+        Assert.HasCount(2, Copies());
+        CollectionAssert.AreEqual(modified, File.ReadAllBytes(Copies().Single(p => p != first)));
+        Assert.HasCount(3, client.Sessions());
     }
 
     [TestMethod]
@@ -201,6 +311,16 @@ public sealed class NativeTests : IDisposable
         Assert.IsTrue(written.Length > rows.Count);
         for (int i = 0; i < written.Length; i++)
             Assert.AreEqual(i, JsonNode.Parse(written[i])!["ordinal"]!.GetValue<int>());
+        // 分页模式的原生界面从完成事件建立列表，只有模型上下文记录会导致侧栏中空白。
+        var items = written.Skip(rows.Count).Select(line => JsonNode.Parse(line)!["payload"]!)
+            .Where(p => p["type"]?.GetValue<string>() == "item_completed").ToArray();
+        Assert.HasCount(2, items);
+        Assert.AreEqual(Id, items[0]["thread_id"]!.GetValue<string>());
+        Assert.AreEqual(items[0]["turn_id"]!.GetValue<string>(), items[1]["turn_id"]!.GetValue<string>());
+        Assert.AreEqual("UserMessage", items[0]["item"]!["type"]!.GetValue<string>());
+        Assert.AreEqual("AgentMessage", items[1]["item"]!["type"]!.GetValue<string>());
+        Assert.AreEqual("reply 13", items[1]["item"]!["content"]![0]!["text"]!.GetValue<string>());
+        CollectionAssert.AreEqual(next.Lines, client.Read(Id).Lines);
         rows[1]["ordinal"] = 3;
         written[1] = rows[1].ToJsonString();
         File.WriteAllLines(path, written);

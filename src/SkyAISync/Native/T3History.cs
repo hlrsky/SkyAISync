@@ -16,21 +16,37 @@ internal static class T3History
 
     private static Conversation Read(SqliteConnection db, NativeClient client, SessionEntry entry)
     {
-        // 只取时间线上的最终问答。内部推理、命令、差异、附件及远端执行状态均不迁移。
+        // 一轮中的进度消息可以早于最终答复完成。用同一查询快照排除仍在运行的线程，
+        // 不能把临时进度当成完整问答上传，也不能把旧的未完成正文拼进后续会话。
         using var query = db.Query("""
-            SELECT type, json_extract(payload_json,'$.text'), status FROM orchestration_v2_projection_turn_items
-            WHERE thread_id=@p0 AND type IN ('user_message','assistant_message') ORDER BY ordinal
+            SELECT type, json_extract(payload_json,'$.text'), status, json_extract(payload_json,'$.phase')
+            FROM orchestration_v2_projection_turn_items
+            WHERE thread_id=@p0 AND type IN ('user_message','assistant_message')
+              AND NOT EXISTS (SELECT 1 FROM orchestration_v2_projection_runs WHERE thread_id=@p0 AND completed_at IS NULL)
+            ORDER BY ordinal
             """, entry.Id);
         var lines = new List<ChatLine>();
+        bool waitingForReply = false;
         using (var rows = query.ExecuteReader())
         {
             while (rows.Read())
             {
+                // 仅忽略已中断的过程提示，并要求后面确有一条已完成的答复。
+                if (rows.GetString(2) == "interrupted" && rows.GetString(0) == "assistant_message" &&
+                    rows[3] is "commentary")
+                {
+                    waitingForReply = true;
+                    continue;
+                }
                 if (rows.GetString(2) != "completed") throw Conversation.Invalid();
                 if (!rows.IsDBNull(1) && rows.GetString(1).Length > 0)
+                {
+                    if (rows.GetString(0) == "assistant_message" && rows[3] is not "commentary") waitingForReply = false;
                     lines.Add(new(rows.GetString(0) == "user_message" ? "user" : "assistant", rows.GetString(1)));
+                }
             }
         }
+        if (waitingForReply) throw Conversation.Invalid();
         var provider = db.Value("SELECT provider_instance_id FROM orchestration_v2_projection_threads WHERE thread_id=@p0", entry.Id);
         var model = db.Value("SELECT json_extract(payload_json,'$.modelSelection.model') FROM orchestration_v2_projection_threads WHERE thread_id=@p0", entry.Id);
         return new(client.Project.Key, client.Kind, entry.Id, entry.Title, lines.ToArray(), (string)provider!, (string)model!);

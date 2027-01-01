@@ -51,6 +51,70 @@ public sealed class AutoSyncTests : IDisposable
             [client.Project], [new ClientSource(client.Kind, client.Root)], default);
     }
 
+    // 客户端占用时允许预取密文，实际导入前必须按新目录重新核对范围和包内容。
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task AutoSync_PrefetchDoesNotAcknowledgeUntilImported(bool tamper)
+    {
+        Edit(a).Apply(chat);
+        await Run(a);
+        await Run(b);
+        await Run(a);
+        var root = temp.CreateSubdirectory("pending");
+        Task<SyncReport> Receive() => new AutoSync(new Transfer(second, transport), Edit,
+            new PendingPackets(root.FullName), _ => { if (busy) throw new IOException(UiText.Get("ClientBusy")); })
+            .RunAsync(second, [b.Project], [new(b.Kind, b.Root)], default);
+        busy = true;
+        int writes = relay.Writes;
+        var report = await Receive();
+        Assert.AreEqual(1, report.Pending);
+        Assert.AreEqual(1, report.Cached);
+        Assert.AreEqual(0, report.Imported);
+        Assert.IsEmpty(b.Sessions());
+        Assert.AreEqual(writes, relay.Writes);
+        string file = Assert.ContainsSingle(Directory.GetFiles(root.FullName));
+        string path = "/skyaisync/v1/" + Path.GetFileName(file);
+        CollectionAssert.AreEqual(relay.Objects[path], File.ReadAllBytes(file));
+        relay.StaleReads.Add(path);
+        Assert.AreEqual(1, (await Receive()).Cached);
+        Assert.IsTrue(relay.StaleReads.Contains(path));
+        if (tamper)
+        {
+            var bytes = File.ReadAllBytes(file);
+            bytes[^1] ^= 1;
+            File.WriteAllBytes(file, bytes);
+            relay.StaleReads.Clear();
+        }
+        busy = false;
+        Assert.AreEqual(1, (await Receive()).Imported);
+        Assert.IsEmpty(Directory.GetFiles(root.FullName));
+        CollectionAssert.AreEqual(chat.Lines, b.Read(chat.Id).Lines);
+    }
+
+    // 缓存不能代替当前授权。对端取消勾选后，即使本机空闲也不能导入之前下载的包。
+    [TestMethod]
+    public async Task AutoSync_RemoteExclusionDiscardsPrefetchWithoutImport()
+    {
+        Edit(a).Apply(chat);
+        await Run(a);
+        await Run(b);
+        await Run(a);
+        var root = temp.CreateSubdirectory("scope");
+        var engine = new AutoSync(new Transfer(second, transport), Edit, new PendingPackets(root.FullName),
+            _ => { if (busy) throw new IOException(UiText.Get("ClientBusy")); });
+        Task<SyncReport> Receive() => engine.RunAsync(second, [b.Project], [new(b.Kind, b.Root)], default);
+        busy = true;
+        Assert.AreEqual(1, (await Receive()).Cached);
+        await Run(a, first with { Excluded = [a.Project.Key] });
+        busy = false;
+        var result = await Receive();
+        Assert.AreEqual(0, result.Imported);
+        Assert.AreEqual(0, result.Cached);
+        Assert.IsEmpty(Directory.GetFiles(root.FullName));
+        Assert.IsEmpty(b.Sessions());
+    }
+
     // 旧配对先由第一台登记，第二台必须看到第一台的加密索引才可双向传输。
     [TestMethod]
     public async Task AutoSync_PairsOnce_ResumesBothWaysAndSkipsDuplicates()
@@ -95,6 +159,108 @@ public sealed class AutoSyncTests : IDisposable
             Assert.DoesNotContain(chat.Id, text);
             Assert.DoesNotContain("private prompt", text);
         }
+    }
+
+    // 本机仍持有原生写锁时不能提前确认已导入。释放后应能在下一轮正常接收。
+    [TestMethod]
+    public async Task AutoSync_BusyClientIsReportedUntilItsWriteLeaseIsReleased()
+    {
+        Edit(a).Apply(chat);
+        await Run(a);
+        await Run(b);
+        await Run(a);
+        await Run(b);
+        Edit(a).Apply(Next(chat, "13"));
+        await Run(a);
+        using (DshLog.Acquire(b.Sessions().Single().File!))
+        {
+            var blocked = await Run(b);
+            Assert.AreEqual(1, blocked.Pending);
+            Assert.AreEqual(ClientKind.Dsh, Assert.ContainsSingle(blocked.BusyClients));
+            Assert.IsEmpty(blocked.UnsupportedClients);
+            Assert.IsEmpty(blocked.MissingClients);
+            CollectionAssert.AreEqual(chat.Lines, b.Read(chat.Id).Lines);
+        }
+        var resumed = await Run(b);
+        Assert.AreEqual(1, resumed.Imported);
+        Assert.AreEqual(0, resumed.Pending);
+        Assert.IsEmpty(resumed.BusyClients);
+    }
+
+    // 写入前的二次检查也可能阻止导入，普通磁盘异常不能提示用户退出客户端。
+    [TestMethod]
+    public async Task AutoSync_SeparatesVersionProjectAndUnrelatedIoErrors()
+    {
+        Edit(a).Apply(chat);
+        await Run(a);
+        await Run(b);
+        await Run(a);
+        Task<SyncReport> Blocked(Exception error) =>
+            new AutoSync(new Transfer(second, transport), client =>
+                new OfflineImport(client, temp.FullName, () => throw error))
+                .RunAsync(second, [b.Project], [new ClientSource(b.Kind, b.Root)], default);
+
+        var version = await Blocked(new InvalidDataException(UiText.Get("UnsupportedVersion")));
+        Assert.AreEqual(1, version.Pending);
+        Assert.AreEqual(ClientKind.Dsh, Assert.ContainsSingle(version.UnsupportedClients));
+        Assert.IsEmpty(version.BusyClients);
+        Assert.IsEmpty(version.MissingClients);
+        var project = await Blocked(new InvalidOperationException(UiText.Get("RegisterProject")));
+        Assert.AreEqual(1, project.Pending);
+        Assert.AreEqual(ClientKind.Dsh, Assert.ContainsSingle(project.MissingClients));
+        Assert.IsEmpty(project.BusyClients);
+        Assert.IsEmpty(project.UnsupportedClients);
+        var disk = await Blocked(new IOException());
+        Assert.AreEqual(1, disk.Pending);
+        Assert.IsEmpty(disk.BusyClients);
+        Assert.IsEmpty(disk.UnsupportedClients);
+        Assert.IsEmpty(disk.MissingClients);
+        Assert.IsEmpty(b.Sessions());
+    }
+
+    // 缺少索引时只报告确有待接收会话的客户端，其他未安装的客户端不应触发提示。
+    [TestMethod]
+    public async Task AutoSync_MissingIndexRequiresAnIncomingSession()
+    {
+        string key = first.Pair!.CatalogKey(first, false);
+        var remote = new SyncItem(new(a.Project.Key, ClientKind.Codex, 1, chat.Id),
+            new string('A', 64), Packet.Seal(chat with { Kind = ClientKind.Codex }).Code, null);
+        var catalog = new SyncCatalog(first.Pair.Device, [a.Project.Key], [remote]);
+        await new Transfer(first, transport).PutVerifiedAsync(key, catalog.Encrypt(key), default);
+        var result = await new AutoSync(new Transfer(second, transport), Edit).RunAsync(second, [b.Project],
+            [new(ClientKind.Codex, b.Root), new(ClientKind.T3, b.Root)], default);
+        Assert.AreEqual(1, result.Pending);
+        Assert.AreEqual(b.Project.Name, result.ProblemProject);
+        Assert.AreEqual(ClientKind.Codex, Assert.ContainsSingle(result.MissingClients));
+        Assert.IsEmpty(result.BusyClients);
+        Assert.IsEmpty(result.UnsupportedClients);
+    }
+
+    // T3 续写时关联的 Codex 索引仍在使用，应提示关闭真正占用索引的客户端。
+    [TestMethod]
+    public void AutoSync_IdentifiesLinkedCodexAsBlockedInsteadOfT3()
+    {
+        var provider = b with { Kind = ClientKind.Codex };
+        File.WriteAllBytes(provider.Index + "-wal", []);
+        var edit = new OfflineImport(b with { Kind = ClientKind.T3 }, temp.FullName, () => { }, () => provider);
+        var error = Assert.Throws<IOException>(() => edit.RequireCodex());
+        var report = new SyncReport();
+        report.NoteBlock(ClientKind.T3, error);
+        Assert.AreEqual(ClientKind.Codex, Assert.ContainsSingle(report.BusyClients));
+    }
+
+    // 上传单条会话时若存储授权已失效，不能吞掉错误或把会话标为已上传。
+    [TestMethod]
+    public async Task AutoSync_LoginFailureDuringUploadStopsTheCycleAndAllowsRetry()
+    {
+        await Run(a);
+        await Run(b);
+        Edit(a).Apply(chat);
+        relay.UploadError = new InvalidDataException(UiText.Get("CliError"));
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => Run(a));
+        Assert.AreSame(relay.UploadError, error);
+        relay.UploadError = null;
+        Assert.AreEqual(1, (await Run(a)).Uploaded);
     }
 
     [TestMethod]
@@ -337,6 +503,8 @@ public sealed class AutoSyncTests : IDisposable
         // 指定路径的首次读取模拟登记前的 404，随后条件写入仍检查真实占用情况。
         public readonly HashSet<string> StaleReads = [];
         public bool Forbidden;
+        // 单独模拟目录已读成功、后续上传才失败的情况。
+        public Exception? UploadError;
 
         // 按请求路径模拟 HTTPS 对象存储，分别记录尝试和成功写入，用状态码区分未找到与禁止访问。
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
@@ -346,6 +514,7 @@ public sealed class AutoSyncTests : IDisposable
             if (Forbidden) return new(HttpStatusCode.Forbidden);
             if (request.Method == HttpMethod.Put)
             {
+                if (UploadError is not null) throw UploadError;
                 if (request.Headers.IfNoneMatch.Any())
                 {
                     CreateAttempts++;

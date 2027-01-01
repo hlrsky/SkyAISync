@@ -85,7 +85,7 @@ public partial class PairWindow : Window
             {
                 ArgumentException when ex.Message == UiText.Get("PasswordLength") => ex.Message,
                 InvalidDataException when ex.Message == UiText.Get("PairUsed") || ex.Message == UiText.Get("DeviceIdError")
-                    || ex.Message == UiText.Get("CliMissing") || ex.Message == UiText.Get("CliError")
+                    || AliyunLogin.IsLoginError(ex)
                     || ex.Message == UiText.Get("PasswordInvalid") => ex.Message,
                 CryptographicException => UiText.Get("PasswordInvalid"),
                 _ => UiText.Get("PasswordStorageError")

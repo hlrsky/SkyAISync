@@ -17,14 +17,30 @@ internal sealed class SyncReport
     public int Uploaded { get; set; }
     public int Imported { get; set; }
     public int Pending { get; set; }
+    // 已下载的密文仍计入等待，必须实际落入原生客户端后才算导入。
+    public int Cached { get; set; }
     public int Conflicts { get; set; }
     public int Failed { get; set; }
     public int Skipped { get; set; }
     public string? ProblemProject { get; set; }
+    // 等待数按会话统计，排查提示则按原因和客户端去重。
+    public HashSet<ClientKind> BusyClients { get; } = [];
+    public HashSet<ClientKind> UnsupportedClients { get; } = [];
+    public HashSet<ClientKind> MissingClients { get; } = [];
+
+    // 预检和实际写入都可能受阻。只识别程序明确标记的原因，普通读写异常不等于客户端占用。
+    internal void NoteBlock(ClientKind kind, Exception error)
+    {
+        if (error.Data[typeof(ClientKind)] is ClientKind affected) kind = affected;
+        if (error is IOException && error.Message == UiText.Get("ClientBusy")) BusyClients.Add(kind);
+        else if (error is InvalidDataException && error.Message == UiText.Get("UnsupportedVersion")) UnsupportedClients.Add(kind);
+        else if (error is InvalidOperationException && error.Message == UiText.Get("RegisterProject")) MissingClients.Add(kind);
+    }
 }
 
 // 每次只跑一轮。远端目录只记录已读回核对的包，发布中断后下一轮重新按内容核对。
-internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImport>? createEdit = null)
+internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImport>? createEdit = null,
+    PendingPackets? pending = null, Action<ClientKind>? checkClient = null)
 {
     // 对话尚未结束或格式不支持时，同一进程内只重读有变化的日志，不反复解码大文件。
     private readonly Dictionary<ChatKey, string> unreadable = [];
@@ -53,6 +69,8 @@ internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImpo
         int changes = 0;
         var common = active.Where(p => other?.Projects.Contains(p.Key) == true).ToArray();
         report.Shared = common.Length;
+        var deferred = new List<(NativeClient Client, SyncItem Item)>();
+        var batch = new Dictionary<string, OfflineImport.IndexSnapshot>();
 
         async Task PublishAsync()
         {
@@ -77,7 +95,13 @@ internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImpo
                     i.Key.Kind == client.Kind && i.Key.Format == format).ToArray();
                 if (source.Kind != ClientKind.Dsh && !File.Exists(client.Index))
                 {
-                    report.Pending += incoming.Length;
+                    // 未安装的客户端没有待接收记录时，不影响其他客户端正常同步。
+                    if (incoming.Length > 0)
+                    {
+                        report.Pending += incoming.Length;
+                        report.ProblemProject = project.Name;
+                        report.MissingClients.Add(client.Kind);
+                    }
                     continue;
                 }
                 Dictionary<string, SessionEntry> sessions;
@@ -109,16 +133,21 @@ internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImpo
                         bool unchanged = stamp is not null && previous?.Revision == stamp;
                         if (unchanged && (remote is null || previous!.Digest == remote.Digest ||
                             previous.Previous == remote.Code)) continue;
-                        // 客户端未退出时，已知待导入的包留在存储端，下轮再取，避免反复下载大文件。
-                        if (remote is not null && (entry is null || unchanged) && createEdit is null)
+                        // 客户端未退出时先继续处理本地上传，最后再预取等待导入的密文。
+                        if (remote is not null && (entry is null || unchanged) && (createEdit is null || checkClient is not null))
                         {
                             if (!blocked)
                             {
-                                try { OfflineImport.CheckClient(client.Kind); }
-                                catch (Exception ex) when (ex is IOException or InvalidDataException) { blocked = true; }
+                                try { (checkClient ?? OfflineImport.CheckClient)(client.Kind); }
+                                catch (Exception ex) when (ex is IOException or InvalidDataException)
+                                {
+                                    report.NoteBlock(client.Kind, ex);
+                                    blocked = true;
+                                }
                             }
                             if (blocked)
                             {
+                                if (pending is not null) deferred.Add((client, remote));
                                 report.Pending++;
                                 report.ProblemProject = project.Name;
                                 continue;
@@ -143,7 +172,7 @@ internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImpo
                         }
                         if (stamp != Revision(client, entry)) throw new IOException();
                         int imported = report.Imported;
-                        var next = await ReconcileAsync(client, key, local, previous, remote, report, stop);
+                        var next = await ReconcileAsync(client, key, local, previous, remote, report, batch, stop);
                         if (next is not null)
                         {
                             // 只使用本机的变更标记，禁止沿用对端文件时间。刚完成导入时重新定位本机日志。
@@ -158,6 +187,8 @@ internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImpo
                             changes++;
                         }
                     }
+                    // 存储授权影响整轮传输，即使在单个包上传或下载时失效也须交给界面提示重新登录。
+                    catch (Exception ex) when (AliyunLogin.IsLoginError(ex)) { throw; }
                     catch (InvalidDataException ex) when (ex.Message == UiText.Get("HistoryConflict"))
                     {
                         // 分歧时保留本机原件和对方的独立密文，不按时间戳覆盖任何一边。
@@ -167,6 +198,11 @@ internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImpo
                     catch (Exception ex) when (ex is IOException || ex.Message == UiText.Get("Incomplete") ||
                         ex.Message == UiText.Get("RegisterProject") || ex.Message == UiText.Get("UnsupportedVersion"))
                     {
+                        report.NoteBlock(client.Kind, ex);
+                        // 预检后客户端也可能重新打开，仍需保留已经下载的包。
+                        if (pending is not null && remote is not null &&
+                            (ex.Message == UiText.Get("ClientBusy") || ex.Message == UiText.Get("UnsupportedVersion")))
+                            deferred.Add((client, remote));
                         report.Pending++;
                         report.ProblemProject = project.Name;
                     }
@@ -182,7 +218,39 @@ internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImpo
                 await PublishAsync();
             }
         }
+        if (pending is not null) await PrefetchAsync(deferred, report, stop);
         return report;
+    }
+
+    // 等待退出期间只把验证过的原始密文落盘，不修改客户端索引，也不向对端确认导入。
+    private async Task PrefetchAsync(List<(NativeClient Client, SyncItem Item)> deferred, SyncReport report,
+        CancellationToken stop)
+    {
+        pending!.Prepare(deferred.Select(p => p.Item.Code));
+        bool full = false;
+        foreach (var (client, item) in deferred)
+        {
+            stop.ThrowIfCancellationRequested();
+            if (pending.Contains(item.Code))
+            {
+                report.Cached++;
+                continue;
+            }
+            if (full) continue;
+            try
+            {
+                var bytes = await transfer.FindAsync(item.Code, stop) ?? throw Conversation.Invalid();
+                VerifyPacket(client, item, bytes);
+                if (pending.Store(item.Code, bytes)) report.Cached++;
+                else full = true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException && !AliyunLogin.IsLoginError(ex))
+            {
+                // 单个远端包缺失或损坏时保留等待状态，下轮继续尝试。
+                report.Failed++;
+                report.ProblemProject = client.Project.Name;
+            }
+        }
     }
 
     private static string? Revision(NativeClient client, SessionEntry? entry)
@@ -203,7 +271,8 @@ internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImpo
     }
 
     private async Task<SyncItem?> ReconcileAsync(NativeClient client, ChatKey key, Conversation? local,
-        SyncItem? previous, SyncItem? remote, SyncReport report, CancellationToken stop)
+        SyncItem? previous, SyncItem? remote, SyncReport report, Dictionary<string, OfflineImport.IndexSnapshot> batch,
+        CancellationToken stop)
     {
         string? digest = local is null ? null : Fingerprint(local);
         if (remote is not null && remote.Digest == digest)
@@ -219,6 +288,8 @@ internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImpo
             {
                 stop.ThrowIfCancellationRequested();
                 var edit = (createEdit ?? OfflineImport.Create)(client);
+                // 只有自动新增会话会连续改同一大索引，续写已有历史仍逐条保留完整备份。
+                if (local is null && client.Kind is ClientKind.T3 or ClientKind.Codex) edit.Batch = batch;
                 stop.ThrowIfCancellationRequested();
                 if (edit.Apply(incoming)) report.Imported++;
                 return remote;
@@ -239,7 +310,24 @@ internal sealed class AutoSync(Transfer transfer, Func<NativeClient, OfflineImpo
 
     private async Task<Conversation> FetchAsync(NativeClient client, SyncItem item, CancellationToken stop)
     {
-        var chat = await transfer.ReceiveAsync(item.Code, client, stop);
+        // 只使用本轮授权目录指定的对象。磁盘缓存即使被替换也不能跳过认证或阻断重新下载。
+        if (pending?.Read(item.Code) is { } cached)
+        {
+            try { return VerifyPacket(client, item, cached); }
+            catch (Exception ex) when (ex is InvalidDataException or CryptographicException or JsonException)
+            {
+                pending.Remove(item.Code);
+            }
+        }
+        byte[] bytes = await transfer.FindAsync(item.Code, stop) ?? throw Conversation.Invalid();
+        return VerifyPacket(client, item, bytes);
+    }
+
+    // 从云端下载与从本地预取目录读取共用相同的项目、客户端、会话及内容校验。
+    private static Conversation VerifyPacket(NativeClient client, SyncItem item, byte[] bytes)
+    {
+        var chat = new Packet(item.Code, bytes).Decode(client.Project.Key, client.Kind);
+        client.CheckTarget(chat);
         if (chat.Id != item.Key.Id || chat.Format != item.Key.Format || Fingerprint(chat) != item.Digest)
             throw Conversation.Invalid();
         return chat;
